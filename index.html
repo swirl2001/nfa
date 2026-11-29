@@ -21,7 +21,7 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src https: data: 'self'; connect-src 'self' https://tpwsbimymlyjcotkvrqd.supabase.co; base-uri 'none'; form-action 'none'" />
   <link rel="icon" href="raven.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="share.css?v=202611291224" />
+  <link rel="stylesheet" href="share.css?v=202611291228" />
 </head>
 <body>
   <header id="head" class="head">
@@ -71,9 +71,10 @@
            gift marks stay hidden; sign in to edit and share, or switch to the friends and family view. -->
       <section id="ownerGate" class="gate" aria-labelledby="ownerGateTitle" hidden>
         <p id="ownerGateTitle" class="gate-title">This is your list</p>
-        <p class="gate-body">Sign in to edit and share it. What friends and family buy stays hidden from you. Not your list? View it as friends and family.</p>
+        <p class="gate-body">Sign in to edit and share it. What friends and family buy stays hidden from you.</p>
         <div class="form-actions gate-actions">
-          <button id="ownerGateFriend" class="text-link" type="button" title="Not your list? Switch this browser to the friends and family view">View as friends and family</button>
+          <!-- Short so it fits beside the pill on phones (Nov 29); the title + screen-reader label say what it does -->
+          <button id="ownerGateFriend" class="text-link" type="button" title="Not your list? See it the way friends and family do" aria-label="Not my list: see it the way friends and family do">Not my list</button>
           <button id="ownerGateSignIn" class="btn-save" type="button">Sign in with Google</button>
         </div>
       </section>
@@ -413,11 +414,11 @@
     </article>
   </template>
 
-  <script src="config.js?v=202611291224"></script>
-  <script src="amazon.js?v=202611291224"></script>
-  <script src="price.js?v=202611291224"></script>
-  <script src="auth.js?v=202611291224"></script>
-  <script src="captcha.js?v=202611291224"></script>
-  <script src="share.js?v=202611291224"></script>
+  <script src="config.js?v=202611291228"></script>
+  <script src="amazon.js?v=202611291228"></script>
+  <script src="price.js?v=202611291228"></script>
+  <script src="auth.js?v=202611291228"></script>
+  <script src="captcha.js?v=202611291228"></script>
+  <script src="share.js?v=202611291228"></script>
 </body>
 </html>
