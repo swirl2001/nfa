@@ -191,6 +191,7 @@ window.addEventListener("scroll", () => {
 
 function setState(msg, empty = false) {
   const sk = $("#skeleton"); if (sk) sk.remove(); // anything the page decides to show replaces the grey placeholders
+  const eo = $("#emptyOwner"); if (eo) eo.remove();
   const s = $("#state");
   s.classList.remove("sr-only");
   s.textContent = msg || "";
@@ -198,7 +199,17 @@ function setState(msg, empty = false) {
   s.hidden = !msg;
 }
 function showEmptyList() {
-  setState(isEdit ? "Your list is empty. Save things with the NFA Wishlist extension." : "Nothing on this list yet.", true);
+  if (!isEdit) { setState("Nothing on this list yet.", true); return; }
+  // Owner (Nov 28, Figma S2·2): a card with "Add a gift", so a list started on a phone has a clear next step.
+  setState("");
+  const add = el("button", { type: "button", class: "btn-save", text: "Add a gift" });
+  add.onclick = () => openNewItem();
+  $("#state").after(el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
+    el("h2", { id: "emptyOwnerTitle", text: "Your list is empty" }),
+    el("p", { text: chromeComputer()
+      ? "Add your first gift: paste a link from any shop, or add your own. With the NFA extension, you can also right-click a product photo on any shop."
+      : "Add your first gift: paste a link from any shop, or add your own." }),
+    add));
 }
 
 async function load() {
@@ -207,6 +218,7 @@ async function load() {
   renderAccount();
   if (authMsg) toast(authMsg);
   maybeAutoSignIn(); // in parallel: only acts if the NFA extension here is signed in and this site isn't
+  if (!slug && params.has("start")) { showStart(); return; } // nfawishlist.com/?start → Start your wishlist
   if (!slug) { showLanding(); return; } // nfawishlist.com with no list code → home page
   // Signed in and it's your list: edit it here (same as the private edit link, but the token
   // stays in memory, so the address bar keeps showing the friends link).
@@ -246,10 +258,53 @@ async function load() {
   }
   render(owner);
   if (preview) setupPreview();
+  justStarted = params.get("new") === "1"; // started on the website just now: "Add a gift" comes first
   loadDetails(); // note + shipping address (each optional)
   resumePendingMark();
   resumeShareAfterSignIn();
   maybeAsk();
+  if (params.get("new") === "1") { // just started on the website
+    params.delete("new");
+    history.replaceState(null, "", `${location.pathname}?${params}`);
+    if (isEdit) toast("Your new wishlist is ready.");
+  }
+}
+
+// ---------- Start your wishlist on the website (Nov 28; Figma "Friends → users" Step 2) ----------
+// nfawishlist.com/?start: sign in (Google or email) → start_my_list() (migration 016) makes the list, or
+// returns the one this account already has (one per person, like the extension) → open it.
+function showStart() {
+  setState("");
+  document.body.classList.add("home", "start-page");
+  document.title = "Start your wishlist · NFA Wishlist";
+  $("#start").hidden = false;
+  $("#startGoogle").onclick = () => NFAAuth.signIn();
+  $("#startEmail").onclick = () => openEmail({ after: () => { renderAccount(); goStart(); } });
+  if (NFAAuth.user()) goStart();
+}
+let starting = false;
+let justStarted = false;
+async function goStart() {
+  if (starting) return;
+  starting = true;
+  const err = $("#startError"), actions = $(".start-actions");
+  err.hidden = true;
+  actions.hidden = true;
+  const busy = el("p", { class: "start-busy", role: "status", text: "Opening your wishlist…" });
+  actions.after(busy);
+  try {
+    const r = await rpc("start_my_list", {});
+    if (!r || !r.slug) throw new Error("no list");
+    location.replace(`${location.pathname}?list=${encodeURIComponent(r.slug)}${r.created ? "&new=1" : ""}`);
+  } catch (e) {
+    busy.remove();
+    actions.hidden = false;
+    starting = false;
+    err.textContent = /sign in/i.test(e.message || "")
+      ? "Sign in again to start your wishlist."
+      : "Couldn't open your wishlist. Check your connection and try again.";
+    err.hidden = false;
+  }
 }
 
 function showLanding() {
@@ -257,6 +312,18 @@ function showLanding() {
   document.body.classList.add("home");
   document.title = "NFA Wishlist · Shop small, shop local";
   $("#landing").hidden = false;
+  // Phones, Safari, Firefox (Nov 28): the main button starts a list on the website instead of the Chrome store.
+  if (!chromeComputer()) {
+    // Worded for phones (the extension and right-click are computer-only).
+    $(".landing-lead").textContent = "NFA Wishlist is free. Add gifts from any independent shop to your wishlist, then share the link with friends and family. Gifters quietly mark what they've gifted so nobody doubles up. The surprise stays a surprise.";
+    const step1 = $(".steps li");
+    step1.textContent = "";
+    step1.append(el("b", { text: "Add gifts to your wishlist." }), " Paste a link from any shop's website and the photo, name and price fill in, or add your own. On a computer with Chrome, the NFA extension saves gifts with a right-click.");
+    const cta = $(".landing-cta a");
+    cta.href = "./?start"; cta.textContent = "Start your wishlist";
+    cta.removeAttribute("target"); cta.removeAttribute("rel");
+    cta.after(el("span", { class: "landing-cta-note", text: "Free. Works on any phone or computer." }));
+  }
   showMyListLink();
   setupHomeFoot();
 }
@@ -270,8 +337,14 @@ function setupHomeFoot() {
     ? "Save gifts from small shops with one right-click. Share one link. Free."
     : "Free for Chrome on your computer. Save gifts from small shops and share one link.";
   const b = $("#footGrowBtn");
-  b.hidden = !chrome;
-  b.href = "get"; b.textContent = "Add to Chrome — free";
+  b.hidden = false;
+  // Phones, Safari, Firefox: start on the website (Nov 28). Chrome on a computer: the extension.
+  if (chrome) { b.href = "get"; b.textContent = "Add to Chrome — free"; }
+  else {
+    b.href = "./?start"; b.textContent = "Start your wishlist";
+    $("#footGrowText").textContent = "Save gifts from small shops and share one link. Free.";
+  }
+  b.removeAttribute("target");
 }
 
 // Home page, signed in: link to your own list.
@@ -285,11 +358,17 @@ async function showMyListLink() {
     // Nov 25 (Sean): in the header next to your picture, not under the first paragraph.
     const a = $("#openMine");
     a.href = `${location.pathname}?list=${encodeURIComponent(mine.slug)}`;
+    a.textContent = "Open your list";
     a.hidden = false;
     box.hidden = true;
     return;
   }
-  box.hidden = true; // no list yet: nothing extra (Sean, Nov 25); Step 2 may add "Start your list" in the header
+  box.hidden = true;
+  // Signed in, no list yet (Nov 28): "Start your wishlist" in the header.
+  const a = $("#openMine");
+  a.href = `${location.pathname}?start`;
+  a.textContent = "Start your wishlist";
+  a.hidden = false;
 }
 
 // ---------- account (optional Google sign-in) ----------
@@ -1086,7 +1165,7 @@ function chromeComputer() {
 function growTarget() {
   return chromeComputer()
     ? { href: "get", label: "Add to Chrome — free", card: "Want a wishlist like this for yourself? Save gifts from small shops with one right-click. It's free.", foot: "Save gifts from small shops with one right-click. Share one link. Free." }
-    : { href: "./", label: "Make my own wishlist", card: "Want a wishlist like this for yourself? Save gifts from small shops and share one link. It's free.", foot: "Save gifts from small shops. Share one link. Free." };
+    : { href: "./?start", label: "Make my own wishlist", card: "Want a wishlist like this for yourself? Save gifts from small shops and share one link. It's free.", foot: "Save gifts from small shops. Share one link. Free." };
 }
 function setupGrow(friendView) {
   const g = growTarget();
@@ -1580,7 +1659,7 @@ async function loadDetails() {
   renderDetails();
   // Owner's first visit to this list with nothing filled in: open the note / address form (Sean, Nov 22).
   const d = details || {};
-  if (isEdit && details && !d.note && !d.address && !d.recipient_name) {
+  if (isEdit && details && !d.note && !d.address && !d.recipient_name && !justStarted) {
     let seen = false;
     try { seen = localStorage.getItem(firstVisitKey()) === "1"; localStorage.setItem(firstVisitKey(), "1"); } catch (e) { seen = true; }
     if (!seen) openDetails({ focus: false });

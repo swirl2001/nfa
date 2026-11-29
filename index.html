@@ -124,6 +124,25 @@
       <p>I hope it's useful, and I hope it makes this holiday season a little easier. 🙂</p>
       <p class="landing-sign">Sean</p>
     </article>
+    <!-- Start your wishlist (Nov 28; Figma "Friends → users" S2·1): ?start → sign in → your list. -->
+    <article id="start" class="start" hidden>
+      <h1 class="start-title">Start your wishlist</h1>
+      <p class="start-lead">Save gifts from small and local shops, then share one link with friends and family. Free, no @MA20N.</p>
+      <ol class="start-steps">
+        <li>Sign in, so your list is saved to your account.</li>
+        <li>Add gifts: paste a link from any shop, or add your own.</li>
+        <li>Share your link.</li>
+      </ol>
+      <div id="startCard" class="start-card">
+        <h2 class="start-card-title">Create your free wishlist</h2>
+        <p id="startError" class="new-error" role="alert" hidden></p>
+        <div class="start-actions">
+          <button id="startEmail" class="text-link" type="button">Sign in with email</button>
+          <button id="startGoogle" class="btn-save" type="button">Sign in with Google</button>
+        </div>
+      </div>
+      <p class="start-foot">Already use the NFA extension? Sign in with the same account and your list opens here.</p>
+    </article>
     <!-- Note (under the title) and shipping address (dropdown). Both optional; filled by share.js. -->
     <section id="details" class="details" aria-label="Note and shipping address" hidden>
       <div id="noteRow" class="note-row" hidden>

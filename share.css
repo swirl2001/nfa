@@ -823,3 +823,21 @@ a.btn-save { text-decoration: none; }
 body:has(#noteRow:not([hidden])) .intro { padding-bottom: 4px; }
 #details:has(#noteRow:not([hidden])):not([hidden]) { margin-top: -8px; }
 #details[hidden] + #explainerRow { margin-top: -8px; }
+
+/* Start your wishlist (Nov 28; Figma "Friends → users" S2·1) */
+.start { padding: 24px 0 40px; max-width: var(--text-max); }
+.start-title { font-size: clamp(28px, 6vw, 40px); font-weight: 800; letter-spacing: -.01em; line-height: 1.1; margin: 8px 0 12px; }
+.start-lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin: 0 0 16px; }
+.start-steps { margin: 0 0 20px; padding-left: 22px; font-size: 15px; line-height: 1.5; display: grid; gap: 6px; }
+.start-card { background: var(--card); border-radius: 20px; padding: 20px 24px 24px; display: grid; gap: 16px; }
+.start-card-title { margin: 0; font-size: 18px; font-weight: 700; }
+.start-actions { display: flex; justify-content: flex-end; align-items: center; gap: 16px; flex-wrap: wrap-reverse; }
+.start-actions > * { white-space: nowrap; }
+.start-busy { margin: 0; color: var(--muted); font-size: 15px; }
+.start-foot { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.start .new-error { margin: 0; }
+.landing-cta-note { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); }
+/* Owner's empty list: a card with "Add a gift" */
+.empty-owner { margin: 8px 0 24px; padding: 32px 24px; border: 1.5px dashed var(--line); border-radius: 20px; text-align: center; display: grid; justify-items: center; gap: 8px; }
+.empty-owner h2 { margin: 0; font-size: 18px; }
+.empty-owner p { margin: 0 0 8px; max-width: 420px; color: var(--muted); font-size: 15px; line-height: 1.45; }
