@@ -1855,7 +1855,7 @@ let newItemBack = null;
 let editingItem = null; // the item being edited, or null when adding
 let newItemStart = "";  // the form's values when it opened (a click outside closes only if nothing changed)
 function openNewItem(it = null) {
-  if ($("#newItem")) { $("#niName").focus(); return; }
+  if ($("#newItem")) { $(editingItem ? "#niName" : "#niLink").focus(); return; }
   newItemBack = document.activeElement;
   editingItem = it;
   const scrim = el("div", { class: "scrim scrim-top", id: "newItemScrim", "aria-hidden": "true" });
@@ -1868,9 +1868,10 @@ function openNewItem(it = null) {
   document.addEventListener("keydown", newItemKeys, true);
   newItemStart = newItemValues();
   markDescMore($("#niDesc"));
+  // Adding: start in the top field, Link (optional, so it's easy to skip). Editing: the name. (Sean, Nov 29)
   const nm = $("#niName");
-  nm.focus();
-  if (it) nm.setSelectionRange(nm.value.length, nm.value.length);
+  if (it) { nm.focus(); nm.setSelectionRange(nm.value.length, nm.value.length); }
+  else $("#niLink").focus();
 }
 const newItemValues = () => ["niName", "niLink", "niDesc", "niPrice", "niCurrency", "niQty"].map((id) => ($("#" + id) ? $("#" + id).value.trim() : "")).join("\u0001");
 function newItemDirty() {
