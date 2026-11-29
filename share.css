@@ -494,6 +494,38 @@ input#niPhoto:focus-visible + .new-photo { outline: 2px solid var(--ink); outlin
 .new-price { display: flex; gap: 6px; }
 .new-price select { flex: none; }
 .new-price input { flex: 1; min-width: 0; }
+.new-price .orb-host { flex: 1; min-width: 0; }
+.new-price .orb-host input { width: 100%; }
+/* Add from link (Nov 28): hint under the link, soft grey orbs drifting in the boxes that are waiting */
+.new-hint { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.new-hint .text-link.inline { color: var(--ink); font-weight: 600; }
+.orb-host { position: relative; display: grid; }
+.orb-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 8px; z-index: 1; transition: opacity .3s; }
+.new-media > .orb-layer { border-radius: 14px; z-index: 2; background: var(--noimg-bg); }
+.orb-layer.done { opacity: 0; }
+.orb-host.waiting input::placeholder, .orb-host.waiting textarea::placeholder { color: transparent; }
+.new-media.waiting .new-photo { visibility: hidden; }
+.new-media.has-fetched .new-photo-off { display: none; }
+.orb {
+  position: absolute; left: 0; top: 0; border-radius: 50%; filter: blur(10px);
+  background: radial-gradient(circle, rgba(var(--orb-rgb), var(--orb-a)) 0%, rgba(var(--orb-rgb), 0) 70%);
+  animation: orb-drift var(--d, 4s) ease-in-out var(--delay, 0s) infinite alternate, orb-breathe calc(var(--d, 4s) * .55) ease-in-out var(--delay, 0s) infinite alternate;
+}
+:root { --orb-rgb: 0, 0, 0; --orb-a: .14; }
+@media (prefers-color-scheme: dark) { :root { --orb-rgb: 255, 255, 255; --orb-a: .13; } }
+@keyframes orb-drift {
+  0% { transform: translate(var(--x0), var(--y0)) scale(.9); }
+  50% { transform: translate(var(--x1), var(--y1)) scale(1.1); }
+  100% { transform: translate(var(--x2), var(--y2)) scale(.95); }
+}
+@keyframes orb-breathe { from { opacity: .35; } to { opacity: 1; } }
+.new-media .img.fade-in { animation: photo-in .35s ease both; }
+@keyframes photo-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .orb { animation: none; opacity: .7; }
+  .new-media .img.fade-in { animation: none; }
+  .orb-layer { transition: none; }
+}
 
 /* Gift delivery: phone + notes under the address */
 .ship-line { margin: 0; font-size: 14px; overflow-wrap: anywhere; }

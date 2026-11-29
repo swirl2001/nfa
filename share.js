@@ -1806,6 +1806,8 @@ function teardownNewItem() {
   if (sc) sc.remove();
   newItemPhoto = null;
   editingItem = null;
+  stopFill(false);
+  fetchedImage = null; autoFilled = {}; lastFilledUrl = "";
   if (window.visualViewport) { visualViewport.removeEventListener("resize", fitSheetToKeyboard); visualViewport.removeEventListener("scroll", fitSheetToKeyboard); }
   unlockPageScroll();
   document.removeEventListener("keydown", newItemKeys, true);
@@ -1892,11 +1894,12 @@ function buildNewItemCard(it = null) {
     b.onclick = (e) => { e.stopPropagation(); openMenu(b, signInChoices()); };
     // Editing an item with a photo: show the photo, with the sign-in link under it (too narrow to sit on top).
     if (photoNow) { media.append(preview); signInUnder = b; }
-    else media.append(el("div", { class: "new-photo new-photo-off" }, b));
+    else media.append(preview, el("div", { class: "new-photo new-photo-off" }, b));
   }
 
   // Fields
-  const field = (id, label, input) => el("div", { class: "new-field" }, el("label", { for: id, text: label }), input);
+  const field = (id, label, input, extra) => el("div", { class: "new-field" }, el("label", { for: id, text: label }), input, extra);
+  const host = (input) => el("div", { class: "orb-host" }, input); // room for the "waiting" orbs (Add from link)
   const name = el("input", { id: "niName", type: "text", maxlength: "200", autocomplete: "off" });
   const link = el("input", { id: "niLink", type: "url", maxlength: "2000", placeholder: "https://", autocomplete: "off" });
   const desc = el("textarea", { id: "niDesc", rows: "2", maxlength: "1000" });
@@ -1918,11 +1921,12 @@ function buildNewItemCard(it = null) {
   const form = el("form", { class: "new-form", novalidate: true },
     el("span", { class: "sheet-grabber", "aria-hidden": "true" }),
     el("h2", { class: "add-title", id: "niTitle", text: it ? "Edit item" : "Add an item" }),
+    // Nov 28 (Figma "Add from link"): Link first; pasting one fills in the rest (adding only).
+    field("niLink", "Link (optional)", link, it ? null : el("p", { class: "new-hint", id: "niLinkHint", "aria-live": "polite", text: LINK_HINT })),
     el("div", { class: "new-photo-wrap" + (signInUnder ? " with-link" : "") }, media, signInUnder),
-    field("niName", "Name", name),
-    field("niLink", "Link (optional)", link),
-    field("niDesc", "Description (optional)", desc),
-    el("div", { class: "new-field" }, el("label", { for: "niPrice", text: "Price (optional)" }), el("div", { class: "new-price" }, cur, price)),
+    field("niName", "Name", host(name)),
+    field("niDesc", "Description (optional)", host(desc)),
+    el("div", { class: "new-field" }, el("label", { for: "niPrice", text: "Price (optional)" }), el("div", { class: "new-price" }, cur, host(price))),
     el("div", { class: "new-field" }, el("label", { for: "niQty", text: "How many?" }), qty.el),
     err,
     el("div", { class: "form-actions" }, cancel, save));
@@ -1935,6 +1939,12 @@ function buildNewItemCard(it = null) {
     const c = (it.currency || "USD").toUpperCase();
     if (![...cur.options].some((o) => o.value === c)) cur.append(el("option", { value: c, text: c }));
     cur.value = c;
+  }
+  if (!it) {
+    link.addEventListener("paste", () => setTimeout(fillFromLink, 0));
+    link.addEventListener("change", fillFromLink);
+    // Typing in a field while it waits: it's yours now (no orbs, never overwritten).
+    [name, desc, price].forEach((f) => f.addEventListener("input", () => { delete autoFilled[f.id]; stopOrbs(f.parentElement); }));
   }
   form.onsubmit = (e) => { e.preventDefault(); if (editingItem) saveEditedItem(save, editingItem); else saveNewItem(save); };
   // Pinned Cancel / Add to list: a shadow + line on top only while more of the form is hidden under it (Nov 25).
@@ -1993,6 +2003,7 @@ async function uploadPhoto(blob) {
 let savingNew = false;
 async function saveNewItem(btn) {
   if (savingNew) return;
+  stopFill(false);
   newItemError("");
   const name = $("#niName").value.replace(/\s+/g, " ").trim().slice(0, 200);
   let url = $("#niLink").value.trim();
@@ -2009,7 +2020,7 @@ async function saveNewItem(btn) {
   savingNew = true;
   btn.disabled = true; btn.textContent = newItemPhoto ? "Uploading photo…" : "Adding…";
   try {
-    const image = newItemPhoto ? await uploadPhoto(newItemPhoto) : null;
+    const image = newItemPhoto ? await uploadPhoto(newItemPhoto) : (fetchedImage || null);
     const top = Math.min(0, ...items.map((i) => (typeof i.position === "number" ? i.position : Number(i.position) || 0)));
     const store = url ? new URL(url).hostname.replace(/^www\./, "") : null;
     const item = {
@@ -2033,6 +2044,159 @@ async function saveNewItem(btn) {
   } finally {
     savingNew = false;
   }
+}
+
+// ---------- Add item: fill in from a link (Nov 28; Figma "Add from link") ----------
+// Pasting a link (or leaving the Link box after typing one) asks nfawishlist.com/api/preview (a Cloudflare
+// function, site/functions/api/preview.js) to read the shop page. While it works, the photo and the empty
+// fields show soft drifting grey orbs; "Stop" cancels, and it gives up after 8 s. Only empty fields are filled
+// (or ones it filled before and nobody touched), and "Undo" clears what it filled. Amazon is refused here and
+// on the server. The photo stays on the shop's server (like items saved with the extension).
+const LINK_HINT = "Paste a link to fill in the photo, name and price.";
+let linkFill = null;      // { ctrl, url } while asking
+let lastFilledUrl = "";   // don't ask twice for the same link
+let fetchedImage = null;  // shop photo URL, used when no photo was picked
+let autoFilled = {};      // field id → value we put there
+
+function linkHint(text, action, onAction) {
+  const h = $("#niLinkHint");
+  if (!h) return;
+  h.textContent = text;
+  if (action) {
+    const b = el("button", { type: "button", class: "text-link inline", text: action });
+    b.onclick = onAction;
+    h.append(" ", b);
+  }
+}
+function startOrbs(box) {
+  if (!box || $(".orb-layer", box)) return;
+  box.classList.add("waiting");
+  const layer = el("span", { class: "orb-layer", "aria-hidden": "true" });
+  const w = box.clientWidth || 300, h = box.clientHeight || 40, size = Math.max(h * 1.6, Math.min(w, 260) * 0.7);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const px = () => `${Math.round(rnd(-0.25, 0.85) * w - size * 0.2)}px`, py = () => `${Math.round(rnd(-0.4, 0.9) * h - size * 0.2)}px`;
+  for (let i = 0; i < 3; i++) {
+    const o = el("span", { class: "orb" });
+    o.style.width = o.style.height = `${Math.round(size)}px`;
+    [["--x0", px()], ["--y0", py()], ["--x1", px()], ["--y1", py()], ["--x2", px()], ["--y2", py()],
+      ["--d", `${rnd(2.8, 4.8).toFixed(1)}s`], ["--delay", `${(-rnd(0, 4)).toFixed(1)}s`]].forEach(([k, v]) => o.style.setProperty(k, v));
+    layer.append(o);
+  }
+  box.append(layer);
+}
+function stopOrbs(box) {
+  if (!box) return;
+  box.classList.remove("waiting");
+  const layer = $(".orb-layer", box);
+  if (!layer) return;
+  layer.classList.add("done");
+  setTimeout(() => layer.remove(), 300);
+}
+const fillBoxes = () => [$(".new-media"), ...["niName", "niDesc", "niPrice"].map((id) => $("#" + id) && $("#" + id).parentElement)];
+function stopFill(showHint) {
+  const f = linkFill;
+  linkFill = null;
+  if (f) f.ctrl.abort();
+  fillBoxes().forEach(stopOrbs);
+  if (showHint) linkHint(LINK_HINT);
+}
+const freeToFill = (id) => { const v = $("#" + id).value.trim(); return !v || v === autoFilled[id]; };
+
+async function fillFromLink() {
+  if (editingItem || !$("#niLink")) return;
+  let raw = $("#niLink").value.trim();
+  if (!raw) { if (!linkFill) linkHint(LINK_HINT); return; }
+  if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
+  let host = "";
+  try { host = new URL(raw).hostname.replace(/^www\./, ""); } catch (e) {}
+  if (!isWebLink(raw) || !/\.[a-z]{2,}$/i.test(host)) return;
+  if (nfaIsAmazon(raw)) { stopFill(false); linkHint("NFA doesn't link to Amazon. Add a link to another shop."); return; }
+  if ((linkFill && linkFill.url === raw) || raw === lastFilledUrl) return;
+  stopFill(false);
+  const fields = ["niName", "niDesc", "niPrice"].filter(freeToFill);
+  const photo = !newItemPhoto;
+  if (!fields.length && !photo) return;
+  const ctrl = new AbortController();
+  linkFill = { ctrl, url: raw };
+  if (photo) startOrbs($(".new-media"));
+  fields.forEach((id) => startOrbs($("#" + id).parentElement));
+  linkHint("Getting the details…", "Stop", () => { stopFill(true); $("#niLink").focus(); });
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch("/api/preview", { method: "POST", headers: { "content-type": "application/json" }, signal: ctrl.signal,
+      body: JSON.stringify({ url: raw, slug, token: editToken }) });
+    const d = await res.json().catch(() => ({}));
+    if (!linkFill || linkFill.ctrl !== ctrl) return; // stopped, or another link took over
+    if (!res.ok) throw new Error(d.error || "unreadable");
+    linkFill = null;
+    lastFilledUrl = raw;
+    applyFill(d, raw, host);
+  } catch (e) {
+    if (!linkFill || linkFill.ctrl !== ctrl) return;
+    linkFill = null;
+    fillBoxes().forEach(stopOrbs);
+    linkHint(e.message === "no amazon" ? "NFA doesn't link to Amazon. Add a link to another shop." : "Couldn't read that page. Fill in the rest yourself.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function applyFill(d, raw, host) {
+  const undo = { fields: {}, currency: $("#niCurrency").value, photo: false };
+  const put = (id, value) => {
+    const f = $("#" + id);
+    if (value && freeToFill(id)) { undo.fields[id] = f.value; f.value = value; autoFilled[id] = value; }
+    stopOrbs(f.parentElement);
+  };
+  put("niName", d.name);
+  put("niDesc", d.description);
+  let priceText = "";
+  if (typeof d.price === "number" && Number.isFinite(d.price)) priceText = Number.isInteger(d.price) ? String(d.price) : d.price.toFixed(2);
+  const priceWas = $("#niPrice").value;
+  put("niPrice", priceText);
+  if (priceText && $("#niPrice").value === priceText && priceWas !== priceText && /^[A-Z]{3}$/.test(d.currency || "")) {
+    const cur = $("#niCurrency");
+    if (![...cur.options].some((o) => o.value === d.currency)) cur.append(el("option", { value: d.currency, text: d.currency }));
+    cur.value = d.currency;
+  }
+  const media = $(".new-media");
+  if (!newItemPhoto && d.image && isWebLink(d.image) && !nfaIsAmazon(d.image)) {
+    showFetchedPhoto(d.image, d.name);
+    undo.photo = true;
+  } else stopOrbs(media);
+  const filled = Object.keys(undo.fields).length || undo.photo;
+  if (!filled) { linkHint("Couldn't find the details on that page. Fill in the rest yourself."); return; }
+  linkHint(`Filled in from ${host}.`, "Undo", () => {
+    for (const [id, was] of Object.entries(undo.fields)) {
+      const f = $("#" + id);
+      if (f && f.value === autoFilled[id]) f.value = was;
+      delete autoFilled[id];
+    }
+    $("#niCurrency").value = undo.currency;
+    if (undo.photo && !newItemPhoto) clearFetchedPhoto();
+    linkHint(LINK_HINT);
+    $("#niLink").focus();
+  });
+}
+function showFetchedPhoto(src, name) {
+  const media = $(".new-media"), img = $(".img", media);
+  fetchedImage = src;
+  img.onload = () => { stopOrbs(media); img.classList.add("fade-in"); };
+  img.onerror = () => { if (fetchedImage === src) clearFetchedPhoto(); };
+  img.src = src; img.hidden = false; img.alt = name ? `Photo of ${name}` : "Photo from the shop";
+  media.classList.add("has-fetched");
+  const pick = $(".new-photo", media);
+  if (pick && pick.tagName === "LABEL") { pick.classList.add("has-photo"); $(".new-photo-label", pick).textContent = "Change photo"; }
+}
+function clearFetchedPhoto() {
+  const media = $(".new-media"), img = $(".img", media);
+  fetchedImage = null;
+  stopOrbs(media);
+  if (!media) return;
+  img.removeAttribute("src"); img.hidden = true; img.classList.remove("fade-in");
+  media.classList.remove("has-fetched");
+  const pick = $(".new-photo", media);
+  if (pick && pick.tagName === "LABEL") { pick.classList.remove("has-photo"); $(".new-photo-label", pick).textContent = "Add photo"; }
 }
 
 // Edit item (Nov 28): send only what changed; Undo puts the old values back.
