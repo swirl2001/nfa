@@ -48,12 +48,12 @@ async function handle({ request }) {
   if (!start) return json({ error: "bad link" }, 400);
   if (isAmazonHost(start.hostname)) return json({ error: "no amazon" }, 400);
 
-  // Owner check (cheap read of the list's own note/address; refuses a wrong slug/token).
+  // Owner check (cheap read of the list's own note/address). A wrong slug/token answers null, not an error.
   const ok = await fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_details`, {
     method: "POST",
     headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${SUPABASE_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({ p_slug: slug, p_token: token }),
-  }).then((r) => r.ok).catch(() => false);
+  }).then(async (r) => r.ok && (await r.json().catch(() => null)) !== null).catch(() => false); // wrong slug/token → null
   if (!ok) return json({ error: "owners only" }, 403);
 
   const timer = AbortSignal.timeout(TIME_LIMIT_MS);
