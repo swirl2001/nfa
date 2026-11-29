@@ -468,6 +468,11 @@ button { font: inherit; cursor: pointer; color: inherit; }
   background: var(--badge-bg); color: var(--ink); border-radius: 999px; box-shadow: var(--shadow); }
 .new-photo.has-photo .new-photo-icon { display: none; }
 .new-photo-off { cursor: default; }
+/* Photo chosen: "Change photo" is a pill beside the photo, lined up with its bottom (Nov 28) */
+.new-photo-wrap.side-pick { gap: 12px; align-items: flex-end; }
+.add-dialog .new-photo-wrap .new-photo.has-photo, .new-photo-wrap .new-photo.has-photo {
+  flex: none; align-self: flex-end; margin: 0; padding: 8px 16px; white-space: nowrap; box-shadow: none;
+  background: var(--card); color: var(--ink); border: 1px solid var(--button-stroke); border-radius: 999px; font-size: 14px; }
 .new-photo-wrap.with-link { flex-direction: column; align-items: center; gap: 8px; }
 .new-photo-wrap.with-link .new-media { flex: 1 1 0; min-height: 0; height: auto; }
 input#niPhoto:focus-visible + .new-photo { outline: 2px solid var(--ink); outline-offset: 2px; }

@@ -1874,6 +1874,7 @@ function buildNewItemCard(it = null) {
     pick.classList.add("has-photo");
     $(".new-photo-label", pick).textContent = "Change photo";
   }
+  const photoWrap = el("div", { class: "new-photo-wrap" }, media);
   if (signedIn) {
     file.onchange = async () => {
       const f = file.files && file.files[0];
@@ -1882,13 +1883,13 @@ function buildNewItemCard(it = null) {
         const { blob, dataUrl } = await shrinkPhoto(f);
         newItemPhoto = blob;
         preview.src = dataUrl; preview.hidden = false; preview.alt = "Photo for the new item";
-        pick.classList.add("has-photo");
-        $(".new-photo-label", pick).textContent = "Change photo";
+        setPick(true);
       } catch (e) {
         toast("Couldn't use that photo. Try a JPG or PNG.");
       }
     };
-    media.append(preview, file, pick);
+    media.append(preview);
+    if (photoNow) { photoWrap.append(file, pick); photoWrap.classList.add("side-pick"); } else media.append(file, pick);
   } else {
     const b = el("button", { type: "button", class: "text-link", text: photoNow ? "Sign in to change the photo" : "Sign in to add a photo", "aria-haspopup": "menu" });
     b.onclick = (e) => { e.stopPropagation(); openMenu(b, signInChoices()); };
@@ -1918,12 +1919,13 @@ function buildNewItemCard(it = null) {
   const cancel = el("button", { type: "button", class: "text-link", text: "Cancel" });
   cancel.onclick = closeNewItem;
 
+  if (signInUnder) { photoWrap.classList.add("with-link"); photoWrap.append(signInUnder); }
   const form = el("form", { class: "new-form", novalidate: true },
     el("span", { class: "sheet-grabber", "aria-hidden": "true" }),
     el("h2", { class: "add-title", id: "niTitle", text: it ? "Edit item" : "Add an item" }),
     // Nov 28 (Figma "Add from link"): Link first; pasting one fills in the rest (adding only).
     field("niLink", "Link (optional)", link, it ? null : el("p", { class: "new-hint", id: "niLinkHint", "aria-live": "polite", text: LINK_HINT })),
-    el("div", { class: "new-photo-wrap" + (signInUnder ? " with-link" : "") }, media, signInUnder),
+    photoWrap,
     field("niName", "Name", host(name)),
     field("niDesc", "Description (optional)", host(desc)),
     el("div", { class: "new-field" }, el("label", { for: "niPrice", text: "Price (optional)" }), el("div", { class: "new-price" }, cur, host(price))),
@@ -2178,6 +2180,17 @@ function applyFill(d, raw, host) {
     $("#niLink").focus();
   });
 }
+// With a photo, "Change photo" sits beside it (Sean, Nov 28: on top it covered the photo); without one,
+// the dashed "Add photo" box fills the photo area. The file input moves with it (focus ring uses input + label).
+function setPick(on) {
+  const pick = $("#newItem label.new-photo"), file = $("#niPhoto"), media = $("#newItem .new-media");
+  if (!pick || !media) return;
+  pick.classList.toggle("has-photo", on);
+  $(".new-photo-label", pick).textContent = on ? "Change photo" : "Add photo";
+  const wrap = media.parentElement;
+  if (on) wrap.append(file, pick); else media.append(file, pick);
+  wrap.classList.toggle("side-pick", on);
+}
 function showFetchedPhoto(src, name) {
   const media = $(".new-media"), img = $(".img", media);
   fetchedImage = src;
@@ -2185,8 +2198,7 @@ function showFetchedPhoto(src, name) {
   img.onerror = () => { if (fetchedImage === src) clearFetchedPhoto(); };
   img.src = src; img.hidden = false; img.alt = name ? `Photo of ${name}` : "Photo from the shop";
   media.classList.add("has-fetched");
-  const pick = $(".new-photo", media);
-  if (pick && pick.tagName === "LABEL") { pick.classList.add("has-photo"); $(".new-photo-label", pick).textContent = "Change photo"; }
+  setPick(true);
 }
 function clearFetchedPhoto() {
   const media = $(".new-media"), img = $(".img", media);
@@ -2195,8 +2207,7 @@ function clearFetchedPhoto() {
   if (!media) return;
   img.removeAttribute("src"); img.hidden = true; img.classList.remove("fade-in");
   media.classList.remove("has-fetched");
-  const pick = $(".new-photo", media);
-  if (pick && pick.tagName === "LABEL") { pick.classList.remove("has-photo"); $(".new-photo-label", pick).textContent = "Add photo"; }
+  setPick(false);
 }
 
 // Edit item (Nov 28): send only what changed; Undo puts the old values back.
