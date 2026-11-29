@@ -468,13 +468,29 @@ button { font: inherit; cursor: pointer; color: inherit; }
   background: var(--badge-bg); color: var(--ink); border-radius: 999px; box-shadow: var(--shadow); }
 .new-photo.has-photo .new-photo-icon { display: none; }
 .new-photo-off { cursor: default; }
-/* Photo chosen: "Change photo" is a pill beside the photo, lined up with its bottom (Nov 28) */
-.new-photo-wrap.side-pick { gap: 12px; align-items: flex-end; }
+/* Photo chosen: "Change photo" is a text button under the photo (Figma "Edit item layout" C, Nov 28) */
+.new-photo-wrap.side-pick, .new-photo-wrap.with-link { flex-direction: column; align-items: center; gap: 8px; }
+.new-photo-wrap.side-pick .new-media, .new-photo-wrap.with-link .new-media { flex: 1 1 0; min-height: 0; height: auto; }
 .add-dialog .new-photo-wrap .new-photo.has-photo, .new-photo-wrap .new-photo.has-photo {
-  flex: none; align-self: flex-end; margin: 0; padding: 8px 16px; white-space: nowrap; box-shadow: none;
-  background: var(--card); color: var(--ink); border: 1px solid var(--button-stroke); border-radius: 999px; font-size: 14px; }
-.new-photo-wrap.with-link { flex-direction: column; align-items: center; gap: 8px; }
-.new-photo-wrap.with-link .new-media { flex: 1 1 0; min-height: 0; height: auto; }
+  flex: none; align-self: center; margin: 0; padding: 2px 4px; min-height: 24px; white-space: nowrap; box-shadow: none;
+  background: none; color: var(--ink); border: 0; border-radius: 4px; font-size: 14px; font-weight: 600; }
+.new-photo-wrap .new-photo.has-photo:hover { text-decoration: underline; }
+input#niPhoto:focus-visible + .new-photo.has-photo { text-decoration: underline; }
+/* Description: one line until you click in it, then two (Nov 28); "…" shows there's more */
+.add-dialog .new-field textarea#niDesc { height: 40px; line-height: 20px; overflow: hidden; transition: height .15s; }
+.add-dialog .new-field textarea#niDesc:not(:focus) { white-space: nowrap; }
+.add-dialog .new-field textarea#niDesc:focus { height: 64px; overflow-y: auto; }
+.orb-host.desc-more::after {
+  content: "…"; position: absolute; right: 1px; top: 1px; height: 38px; padding: 0 11px 0 6px; display: flex; align-items: center;
+  border-radius: 0 7px 7px 0; background: var(--bg); color: var(--ink); font-size: 15px; pointer-events: none; }
+.orb-host.desc-more:focus-within::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .add-dialog .new-field textarea#niDesc { transition: none; } }
+/* Price and How many share a row */
+.new-row { display: flex; gap: 8px; align-items: flex-start; }
+.new-row > .new-field:first-child { flex: 1; min-width: 0; }
+.new-row > .new-field.qty-field { flex: none; width: 112px; }
+.add-dialog .new-row .new-qty { max-width: none; }
+.add-dialog .new-row .new-qty .step-btn { width: 32px; }
 input#niPhoto:focus-visible + .new-photo { outline: 2px solid var(--ink); outline-offset: 2px; }
 .new-form { display: grid; gap: 8px; }
 .new-field { display: grid; gap: 3px; }

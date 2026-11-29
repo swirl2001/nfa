@@ -1783,6 +1783,7 @@ function openNewItem(it = null) {
   requestAnimationFrame(() => scrim.classList.add("on"));
   document.addEventListener("keydown", newItemKeys, true);
   newItemStart = newItemValues();
+  markDescMore($("#niDesc"));
   const nm = $("#niName");
   nm.focus();
   if (it) nm.setSelectionRange(nm.value.length, nm.value.length);
@@ -1928,8 +1929,9 @@ function buildNewItemCard(it = null) {
     photoWrap,
     field("niName", "Name", host(name)),
     field("niDesc", "Description (optional)", host(desc)),
-    el("div", { class: "new-field" }, el("label", { for: "niPrice", text: "Price (optional)" }), el("div", { class: "new-price" }, cur, host(price))),
-    el("div", { class: "new-field" }, el("label", { for: "niQty", text: "How many?" }), qty.el),
+    el("div", { class: "new-row" },
+      el("div", { class: "new-field" }, el("label", { for: "niPrice", text: "Price (optional)" }), el("div", { class: "new-price" }, cur, host(price))),
+      el("div", { class: "new-field qty-field" }, el("label", { for: "niQty", text: "How many?" }), qty.el)),
     err,
     el("div", { class: "form-actions" }, cancel, save));
   if (it) {
@@ -1948,6 +1950,7 @@ function buildNewItemCard(it = null) {
     // Typing in a field while it waits: it's yours now (no orbs, never overwritten).
     [name, desc, price].forEach((f) => f.addEventListener("input", () => { delete autoFilled[f.id]; stopOrbs(f.parentElement); }));
   }
+  ["input", "focus", "blur"].forEach((ev) => desc.addEventListener(ev, () => markDescMore(desc)));
   form.onsubmit = (e) => { e.preventDefault(); if (editingItem) saveEditedItem(save, editingItem); else saveNewItem(save); };
   // Pinned Cancel / Add to list: a shadow + line on top only while more of the form is hidden under it (Nov 25).
   const markHidden = () => form.lastElementChild.classList.toggle("covering", form.scrollTop + form.clientHeight < form.scrollHeight - 2);
@@ -2152,6 +2155,7 @@ function applyFill(d, raw, host) {
   };
   put("niName", d.name);
   put("niDesc", d.description);
+  markDescMore($("#niDesc"));
   let priceText = "";
   if (typeof d.price === "number" && Number.isFinite(d.price)) priceText = Number.isInteger(d.price) ? String(d.price) : d.price.toFixed(2);
   const priceWas = $("#niPrice").value;
@@ -2175,13 +2179,23 @@ function applyFill(d, raw, host) {
       delete autoFilled[id];
     }
     $("#niCurrency").value = undo.currency;
+    markDescMore($("#niDesc"));
     if (undo.photo && !newItemPhoto) clearFetchedPhoto();
     linkHint(LINK_HINT);
     $("#niLink").focus();
   });
 }
-// With a photo, "Change photo" sits beside it (Sean, Nov 28: on top it covered the photo); without one,
+// With a photo, "Change photo" is a text button under it (Sean, Nov 28: on top it covered the photo); without one,
 // the dashed "Add photo" box fills the photo area. The file input moves with it (focus ring uses input + label).
+// One-line description: show "…" when there's more than fits (textareas can't do text-overflow).
+function markDescMore(d) {
+  if (!d || !d.parentElement) return;
+  requestAnimationFrame(() => {
+    const closed = document.activeElement !== d;
+    if (closed) d.scrollLeft = 0;
+    d.parentElement.classList.toggle("desc-more", closed && (d.scrollWidth > d.clientWidth + 2 || d.scrollHeight > d.clientHeight + 2));
+  });
+}
 function setPick(on) {
   const pick = $("#newItem label.new-photo"), file = $("#niPhoto"), media = $("#newItem .new-media");
   if (!pick || !media) return;
