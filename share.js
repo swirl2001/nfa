@@ -509,7 +509,7 @@ function card(tpl, it, owner, part = null) {
     const deleteEntry = isEdit && { icon: "trash", label: "Delete", run: () => removeItem(it, node) };
     if (amazon) { openMenu(btn, [hideEntry, deleteEntry], node); return; } // Amazon: nothing to open, copy or edit
     openMenu(btn, [
-      isEdit && { icon: "edit", label: "Edit details", run: () => $(".t-name", node).click() },
+      isEdit && { icon: "edit", label: "Edit details", run: () => openNewItem(it) }, // Nov 28: same dialog as Add item
       isEdit && { icon: "qty", label: "How many…", run: () => openQtyEditor(node, it) },
       link && { icon: "open", label: "Open in new tab", run: () => visitStore(it, link, owner) },
       link && { icon: "copy", label: "Copy link", run: () => copyText(link, "Link copied.") },
@@ -1765,22 +1765,31 @@ let newItemPhoto = null; // Blob ready to upload
 // Nov 25 (Figma "Add item"): a dialog, not a card in the grid. Phones: a sheet from the bottom, nearly full
 // height; computers: centered. The photo box (4:5) takes whatever height the fields leave; Cancel / Add to list
 // stay at the bottom. Escape or Cancel closes; a click outside closes only while the form is still empty.
+// Nov 28 (Sean): card ⋯ → Edit details opens the same dialog filled in ("Edit item" / Save), so photo, link and
+// how many can be changed too, not just the text on the card. Saved with owner_update_item (migration 015).
 let newItemBack = null;
-function openNewItem() {
+let editingItem = null; // the item being edited, or null when adding
+let newItemStart = "";  // the form's values when it opened (a click outside closes only if nothing changed)
+function openNewItem(it = null) {
   if ($("#newItem")) { $("#niName").focus(); return; }
   newItemBack = document.activeElement;
+  editingItem = it;
   const scrim = el("div", { class: "scrim scrim-top", id: "newItemScrim", "aria-hidden": "true" });
   scrim.onclick = () => { if (!newItemDirty()) closeNewItem(); };
-  const dlg = buildNewItemCard();
+  const dlg = buildNewItemCard(it);
   document.body.append(scrim, dlg);
   lockPageScroll();
   if (window.visualViewport) { visualViewport.addEventListener("resize", fitSheetToKeyboard); visualViewport.addEventListener("scroll", fitSheetToKeyboard); }
   requestAnimationFrame(() => scrim.classList.add("on"));
   document.addEventListener("keydown", newItemKeys, true);
-  $("#niName").focus();
+  newItemStart = newItemValues();
+  const nm = $("#niName");
+  nm.focus();
+  if (it) nm.setSelectionRange(nm.value.length, nm.value.length);
 }
+const newItemValues = () => ["niName", "niLink", "niDesc", "niPrice", "niCurrency", "niQty"].map((id) => ($("#" + id) ? $("#" + id).value.trim() : "")).join("\u0001");
 function newItemDirty() {
-  return !!(newItemPhoto || ["niName", "niLink", "niDesc", "niPrice"].some((id) => $("#" + id) && $("#" + id).value.trim()));
+  return !!(newItemPhoto || newItemValues() !== newItemStart);
 }
 function newItemKeys(e) {
   if (!$("#newItem")) return;
@@ -1796,6 +1805,7 @@ function teardownNewItem() {
   if (n) n.remove();
   if (sc) sc.remove();
   newItemPhoto = null;
+  editingItem = null;
   if (window.visualViewport) { visualViewport.removeEventListener("resize", fitSheetToKeyboard); visualViewport.removeEventListener("scroll", fitSheetToKeyboard); }
   unlockPageScroll();
   document.removeEventListener("keydown", newItemKeys, true);
@@ -1843,8 +1853,10 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
-function buildNewItemCard() {
+function buildNewItemCard(it = null) {
   newItemPhoto = null;
+  const photoNow = it ? imageLink(it) : "";
+  let signInUnder = null;
   const signedIn = !!NFAAuth.user();
   const card = el("section", { class: "dialog add-dialog", id: "newItem", role: "dialog", "aria-modal": "true", "aria-labelledby": "niTitle" });
 
@@ -1855,6 +1867,11 @@ function buildNewItemCard() {
   const pick = el("label", { class: "new-photo", for: "niPhoto" },
     el("span", { class: "new-photo-icon", "aria-hidden": "true", text: "+" }),
     el("span", { class: "new-photo-label", text: "Add photo" }));
+  if (photoNow) {
+    preview.src = photoNow; preview.hidden = false; preview.alt = `Photo of ${it.name || "this item"}`;
+    pick.classList.add("has-photo");
+    $(".new-photo-label", pick).textContent = "Change photo";
+  }
   if (signedIn) {
     file.onchange = async () => {
       const f = file.files && file.files[0];
@@ -1871,9 +1888,11 @@ function buildNewItemCard() {
     };
     media.append(preview, file, pick);
   } else {
-    const b = el("button", { type: "button", class: "text-link", text: "Sign in to add a photo", "aria-haspopup": "menu" });
+    const b = el("button", { type: "button", class: "text-link", text: photoNow ? "Sign in to change the photo" : "Sign in to add a photo", "aria-haspopup": "menu" });
     b.onclick = (e) => { e.stopPropagation(); openMenu(b, signInChoices()); };
-    media.append(el("div", { class: "new-photo new-photo-off" }, b));
+    // Editing an item with a photo: show the photo, with the sign-in link under it (too narrow to sit on top).
+    if (photoNow) { media.append(preview); signInUnder = b; }
+    else media.append(el("div", { class: "new-photo new-photo-off" }, b));
   }
 
   // Fields
@@ -1888,18 +1907,18 @@ function buildNewItemCard() {
     try { sym = new Intl.NumberFormat("en", { style: "currency", currency: c, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((x) => x.type === "currency").value; } catch (e) {}
     cur.append(el("option", { value: c, text: sym === c ? c : `${sym} ${c}` }));
   });
-  const qty = stepper(1, 99, "How many?");
+  const qty = stepper(it ? qtyOf(it) : 1, 99, "How many?");
   qty.input.id = "niQty";
   qty.el.classList.add("new-qty");
   const err = el("p", { class: "new-error", id: "niError", role: "alert", hidden: true });
-  const save = el("button", { type: "submit", class: "btn-save", text: "Add to list" });
+  const save = el("button", { type: "submit", class: "btn-save", text: it ? "Save" : "Add to list" });
   const cancel = el("button", { type: "button", class: "text-link", text: "Cancel" });
   cancel.onclick = closeNewItem;
 
   const form = el("form", { class: "new-form", novalidate: true },
     el("span", { class: "sheet-grabber", "aria-hidden": "true" }),
-    el("h2", { class: "add-title", id: "niTitle", text: "Add an item" }),
-    el("div", { class: "new-photo-wrap" }, media),
+    el("h2", { class: "add-title", id: "niTitle", text: it ? "Edit item" : "Add an item" }),
+    el("div", { class: "new-photo-wrap" + (signInUnder ? " with-link" : "") }, media, signInUnder),
     field("niName", "Name", name),
     field("niLink", "Link (optional)", link),
     field("niDesc", "Description (optional)", desc),
@@ -1907,7 +1926,17 @@ function buildNewItemCard() {
     el("div", { class: "new-field" }, el("label", { for: "niQty", text: "How many?" }), qty.el),
     err,
     el("div", { class: "form-actions" }, cancel, save));
-  form.onsubmit = (e) => { e.preventDefault(); saveNewItem(save); };
+  if (it) {
+    name.value = it.name || "";
+    link.value = shopLink(it);
+    desc.value = it.description || "";
+    if (it.price_label) price.value = it.price_label;
+    else if (it.price != null && it.price !== "") { const n = Number(it.price); price.value = Number.isInteger(n) ? String(n) : n.toFixed(2); }
+    const c = (it.currency || "USD").toUpperCase();
+    if (![...cur.options].some((o) => o.value === c)) cur.append(el("option", { value: c, text: c }));
+    cur.value = c;
+  }
+  form.onsubmit = (e) => { e.preventDefault(); if (editingItem) saveEditedItem(save, editingItem); else saveNewItem(save); };
   // Pinned Cancel / Add to list: a shadow + line on top only while more of the form is hidden under it (Nov 25).
   const markHidden = () => form.lastElementChild.classList.toggle("covering", form.scrollTop + form.clientHeight < form.scrollHeight - 2);
   form.addEventListener("scroll", markHidden, { passive: true });
@@ -2001,6 +2030,65 @@ async function saveNewItem(btn) {
     newItemError(/upload/.test(e.message)
       ? "Couldn't upload the photo. Try again, or add the item without a photo."
       : "Couldn't add the item. Check your connection and try again.");
+  } finally {
+    savingNew = false;
+  }
+}
+
+// Edit item (Nov 28): send only what changed; Undo puts the old values back.
+async function saveEditedItem(btn, it) {
+  if (savingNew) return;
+  newItemError("");
+  const name = $("#niName").value.replace(/\s+/g, " ").trim().slice(0, 200);
+  let url = $("#niLink").value.trim();
+  const description = $("#niDesc").value.replace(/\s+/g, " ").trim().slice(0, 1000);
+  if (!name) return newItemError("Add a name for this item.", "niName");
+  if (url) {
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    if (!isWebLink(url)) return newItemError("That link doesn't look right. Check it, or leave it empty.", "niLink");
+    if (nfaIsAmazon(url)) return newItemError("NFA doesn't link to Amazon. Add a link to another shop, or leave it empty.", "niLink");
+  }
+  const start = newItemStart.split("\u0001");
+  const patch = {};
+  if (name !== (it.name || "")) patch.name = name;
+  if ((url || null) !== (shopLink(it) || null)) patch.url = url || null;
+  if ((description || null) !== (it.description || null)) patch.description = description || null;
+  if ($("#niPrice").value.trim() !== start[3] || $("#niCurrency").value !== start[4]) {
+    const pp = nfaParsePrice($("#niPrice").value.trim(), $("#niCurrency").value);
+    Object.assign(patch, { price: pp.price, currency: pp.price == null ? (it.currency || null) : pp.currency, price_label: pp.label });
+  }
+  const q = Math.min(99, Math.max(1, Math.round(Number($("#niQty").value)) || 1));
+  if (q !== qtyOf(it)) patch.quantity = q;
+  if (!newItemPhoto && !Object.keys(patch).length) { closeNewItem(); return; }
+  savingNew = true;
+  btn.disabled = true; btn.textContent = newItemPhoto ? "Uploading photo…" : "Saving…";
+  try {
+    if (newItemPhoto) patch.image = await uploadPhoto(newItemPhoto);
+    const old = {};
+    for (const k of Object.keys(patch)) old[k] = it[k] ?? null;
+    if ("price" in patch) Object.assign(old, { price: it.price ?? null, currency: it.currency ?? null, price_label: it.price_label ?? null });
+    const ok = await ownerRpc("owner_update_item", { p_item_id: it.id, p_patch: patch });
+    if (!ok) throw new Error("not saved");
+    const storeOf = (u) => (u ? new URL(u).hostname.replace(/^www\./, "") : null);
+    const oldStore = it.store ?? null;
+    Object.assign(it, patch);
+    if ("url" in patch) it.store = storeOf(patch.url);
+    teardownNewItem();
+    render(true);
+    refocus(it);
+    toast("Saved.", async () => {
+      Object.assign(it, old);
+      if ("url" in old) it.store = oldStore;
+      try { await ownerRpc("owner_update_item", { p_item_id: it.id, p_patch: old }); render(true); refocus(it); }
+      catch (e) { toast("Couldn't undo. Try again."); }
+    });
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Save";
+    const m = String(e.message || "");
+    newItemError(/no amazon/.test(m) ? "NFA doesn't link to Amazon. Add a link to another shop, or leave it empty."
+      : /bad link/.test(m) ? "That link doesn't look right. Check it, or leave it empty."
+      : /upload/.test(m) ? "Couldn't upload the photo. Try again, or save without changing it."
+      : "Couldn't save. Check your connection and try again.");
   } finally {
     savingNew = false;
   }

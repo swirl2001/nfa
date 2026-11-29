@@ -468,6 +468,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
   background: var(--badge-bg); color: var(--ink); border-radius: 999px; box-shadow: var(--shadow); }
 .new-photo.has-photo .new-photo-icon { display: none; }
 .new-photo-off { cursor: default; }
+.new-photo-wrap.with-link { flex-direction: column; align-items: center; gap: 8px; }
+.new-photo-wrap.with-link .new-media { flex: 1 1 0; min-height: 0; height: auto; }
 input#niPhoto:focus-visible + .new-photo { outline: 2px solid var(--ink); outline-offset: 2px; }
 .new-form { display: grid; gap: 8px; }
 .new-field { display: grid; gap: 3px; }
