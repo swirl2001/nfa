@@ -510,7 +510,6 @@ function card(tpl, it, owner, part = null) {
     if (amazon) { openMenu(btn, [hideEntry, deleteEntry], node); return; } // Amazon: nothing to open, copy or edit
     openMenu(btn, [
       isEdit && { icon: "edit", label: "Edit details", run: () => openNewItem(it) }, // Nov 28: same dialog as Add item
-      isEdit && { icon: "qty", label: "How many…", run: () => openQtyEditor(node, it) },
       link && { icon: "open", label: "Open in new tab", run: () => visitStore(it, link, owner) },
       link && { icon: "copy", label: "Copy link", run: () => copyText(link, "Link copied.") },
       isEdit && inTop && !isFirst && { icon: "top", label: "Move to top", run: () => moveToTop(it) },
