@@ -43,7 +43,7 @@ async function rpc(fn, args, anon = false) {
     method: "POST", headers, body: JSON.stringify(args),
   });
   // A sign-in the server no longer accepts must never block the list: forget it and ask again as a guest.
-  if (res.status === 401 && tok) { NFAAuth.forget(); renderAccount(); return rpc(fn, args, true); }
+  if (res.status === 401 && tok) { NFAAuth.forget(); return rpc(fn, args, true); }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error((data && data.message) || `HTTP ${res.status}`);
   return data;
@@ -370,6 +370,12 @@ async function showMyListLink() {
   a.textContent = "Start your wishlist";
   a.hidden = false;
 }
+
+// The website's sign-in ran out or was rejected (Nov 29): show "Sign in" again and say so once.
+window.addEventListener("nfa-signed-out", () => {
+  renderAccount();
+  toast("Your sign-in on this website ended. Sign in again at the top right.");
+});
 
 // ---------- account (optional Google sign-in) ----------
 // Signed out: a quiet "Sign in" text link. Signed in: a round initial that opens Email / Sign out.

@@ -88,7 +88,8 @@ const NFAAuth = (() => {
       ls.set(SESSION, s);
       return s.accessToken;
     } catch (e) {
-      if (e.status >= 400 && e.status < 500) ls.del(SESSION); // refresh token no longer valid
+      // Only a real "no" ends the sign-in (Nov 29): 429 (too many requests) and 408 are temporary.
+      if (e.status >= 400 && e.status < 500 && e.status !== 429 && e.status !== 408) lost();
       return null;
     }
   }
@@ -155,7 +156,13 @@ const NFAAuth = (() => {
     if (t) await call("/auth/v1/logout?scope=local", { method: "POST", token: t }).catch(() => {});
   }
 
-  const forget = () => ls.del(SESSION);
+  const forget = () => lost();
+  // The sign-in was dropped (expired or rejected): tell the page, so the header stops showing you as signed in.
+  function lost() {
+    if (!ls.get(SESSION)) return;
+    ls.del(SESSION);
+    window.dispatchEvent(new Event("nfa-signed-out"));
+  }
 
   // The signed-in user's id (photos go in a folder named after it). Older sessions: read it from the token.
   function userId() {
