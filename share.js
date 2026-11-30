@@ -183,10 +183,7 @@ $("#menu").addEventListener("keydown", (e) => {
   else if (e.key === "End") go(list.length - 1);
   else if (e.key === "Tab") { e.preventDefault(); closeMenu(true); }
 });
-window.addEventListener("scroll", () => {
-  closeMenu();
-  $("#head").classList.toggle("scrolled", window.scrollY > 0);
-}, { passive: true });
+window.addEventListener("scroll", () => closeMenu(), { passive: true });
 
 // ---------- load ----------
 

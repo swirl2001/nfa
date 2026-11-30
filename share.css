@@ -272,6 +272,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 
 /* Footer */
 .foot { border-top: 1px solid var(--line); padding: 18px 16px 28px; text-align: center; color: var(--muted); font-size: 13px; }
+.page .foot { border-top-color: var(--scroll-line); box-shadow: 0 -2px 6px var(--scroll-line); }
 .foot p { margin: 0 auto; text-wrap: balance; } /* one line on computers; even lines on phones, no lone last word (Nov 25) */
 
 /* Toast */
