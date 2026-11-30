@@ -139,6 +139,7 @@ function openMenu(anchor, entries, cardNode = null) {
   menu.textContent = "";
   entries.filter(Boolean).forEach((en) => {
     if (en.info) { const d = document.createElement("div"); d.className = "menu-info"; d.textContent = en.info; menu.appendChild(d); return; }
+    if (en.sep) { const d = document.createElement("div"); d.className = "menu-sep"; d.setAttribute("role", "separator"); menu.appendChild(d); return; }
     const b = document.createElement("button");
     b.type = "button"; b.className = "menu-item"; b.setAttribute("role", "menuitem");
     const icon = $("#menuIcons").content.querySelector(`[data-icon="${en.icon}"] svg`);
@@ -1041,13 +1042,16 @@ $("#shareBtn").onclick = async () => {
 };
 $("#listMenuBtn").onclick = (e) => {
   e.stopPropagation();
+  // Nov 29 (Figma "Add item button"): Add item first, then list settings, then exports.
   openMenu($("#listMenuBtn"), [
+    { icon: "plus", label: "Add item", run: openNewItem },
+    { sep: true },
     { icon: "edit", label: "Rename wishlist", run: openRename },
     { icon: "note", label: "Add note / address", run: openDetails },
-    { icon: "plus", label: "Add item", run: openNewItem },
+    { icon: "eye", label: "Preview & manage", run: () => location.assign(previewUrl(true)) },
+    { sep: true },
     { icon: "copy", label: "Copy", hint: "(text)", run: copyList },
     { icon: "download", label: "Download", hint: "(CSV)", run: downloadList },
-    { icon: "eye", label: "Preview & manage", run: () => location.assign(previewUrl(true)) },
   ]);
 };
 let startRename = () => {};
