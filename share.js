@@ -316,14 +316,13 @@ function showLanding() {
   // Phones, Safari, Firefox (Nov 28): the main button starts a list on the website instead of the Chrome store.
   if (!chromeComputer()) {
     // Worded for phones (the extension and right-click are computer-only).
-    $(".landing-lead").textContent = "NFA Wishlist is free. Add gifts from any independent shop to your wishlist, then share the link with friends and family. Gifters quietly mark what they've gifted so nobody doubles up. The surprise stays a surprise.";
+    $(".landing-lead").textContent = "NFA Wishlist is free and works on any phone or computer. Add gifts from any independent shop to your wishlist, then share the link with friends and family. Gifters quietly mark what they've gifted so nobody doubles up. The surprise stays a surprise.";
     const step1 = $(".steps li");
     step1.textContent = "";
     step1.append(el("b", { text: "Add gifts to your wishlist." }), " Paste a link from any shop's website and the photo, name and price fill in, or add your own. On a computer with Chrome, the NFA extension saves gifts with a right-click.");
     const cta = $(".landing-cta a");
     cta.href = "./?start"; cta.textContent = "Start your wishlist";
     cta.removeAttribute("target"); cta.removeAttribute("rel");
-    cta.after(el("span", { class: "landing-cta-note", text: "Free. Works on any phone or computer." }));
   }
   showMyListLink();
   setupHomeFoot();
