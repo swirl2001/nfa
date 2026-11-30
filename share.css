@@ -850,3 +850,6 @@ body:has(#noteRow:not([hidden])) .intro { padding-bottom: 4px; }
   .stepper .step-val, .new-field .stepper .step-val,
   .card [contenteditable="plaintext-only"], .card [contenteditable="true"] { font-size: 16px !important; }
 }
+
+/* Owner opened the address from its row (Nov 29): only the address part of the form shows; the note stays as text. */
+.details-form.addr-only > .edit-block:first-child { display: none; }

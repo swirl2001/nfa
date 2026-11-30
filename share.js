@@ -1715,14 +1715,16 @@ function renderDetails() {
   // Owner: the note is editable right here (no ✕: to remove it, clear the text; Sean, Nov 26); empty shows the prompt (unless they hid it). Friends: just the note.
   const ownerNote = isEdit && ownerData;
   if (!$("#noteText").isContentEditable) $("#noteText").textContent = ownerNote ? note : (noteShown ? note : "");
-  $("#noteRow").hidden = editing || (ownerNote ? !note : !noteShown);
+  const addrOnly = $("#detailsForm").classList.contains("addr-only"); // opened from the address row: the note stays as text
+  $("#noteRow").hidden = (editing && !addrOnly) || (ownerNote ? !note : !noteShown);
   if (ownerNote) wireNoteEdit();
 
   const ship = $("#ship");
   ship.hidden = editing || !(addrShown || locked);
   if (!ship.hidden) {
     setIcon($("#shipIcon"), locked ? LOCK : PIN);
-    $("#shipCopy").hidden = !addrShown;
+    $("#shipCopy").hidden = !addrShown || isEdit; // your own address: nothing to copy (Nov 29)
+    $("#shipChev").setAttribute("aria-label", isEdit ? "Edit shipping address" : isShipOpen() ? "Hide shipping address" : "Show shipping address");
     $("#shipCopy").onclick = () => copyText(copyAll, "Address copied.");
     const body = $("#shipBody");
     body.textContent = "";
@@ -1751,7 +1753,8 @@ function renderDetails() {
     }
     let reopen = false;
     try { reopen = sessionStorage.getItem(SHIP_OPEN) === "1" && addrShown; if (reopen) sessionStorage.removeItem(SHIP_OPEN); } catch (e) {}
-    setShipOpen(reopen || isShipOpen()); // closed by default; stays as the viewer left it
+    setShipOpen(!isEdit && (reopen || isShipOpen())); // closed by default; stays as the viewer left it (owner: always closed, it opens the editor)
+    if (isEdit) $("#shipChev").setAttribute("aria-label", "Edit shipping address");
   }
   $("#details").hidden = $("#noteRow").hidden && ship.hidden && !editing;
 }
@@ -1762,8 +1765,29 @@ function setShipOpen(open) {
   $("#shipChev").classList.toggle("open", open);
   $("#shipChev").setAttribute("aria-label", open ? "Hide shipping address" : "Show shipping address");
 }
-$("#shipToggle").onclick = () => setShipOpen(!isShipOpen());
-$("#shipChev").onclick = () => setShipOpen(!isShipOpen());
+// Owner's own page: the row opens the address editor itself (note + address form, address part open),
+// no read-only view, no Copy (Sean, Nov 29). Friends and family and the preview keep open/close + Copy.
+function openShipEditor() {
+  openDetails({ focus: false });
+  $("#detailsForm").classList.add("addr-only"); // just the address part; the note keeps showing as text above
+  renderDetails();
+  setAddrOpen(true);
+  $("#recipientInput").focus({ preventScroll: true });
+  // Bring "Shipping address" to just under the sticky header (scrollIntoView would tuck it under it).
+  // Show the note + the whole address form if they fit; otherwise start at the address card, with the
+  // note's last line fully under the header (nothing half-cut peeking out). No scroll if it's all visible (Nov 29).
+  const head = $("#head").offsetHeight, view = window.innerHeight;
+  const box = $("#addrToggle").closest(".edit-block") || $("#addrToggle");
+  const abs = (n) => n.getBoundingClientRect().top + window.scrollY;
+  const cardTop = abs(box), formEnd = $("#detailsForm").getBoundingClientRect().bottom + window.scrollY;
+  const first = $("#noteRow").hidden ? box : $("#details");
+  if (abs(first) - window.scrollY >= head + 12 && formEnd - window.scrollY <= view - 8) return;
+  let top = abs(first) - head - 16;
+  if (formEnd - top > view - 8) top = cardTop - head - 12; // 12px = the gap between the note and the card
+  window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? "auto" : "smooth" });
+}
+$("#shipToggle").onclick = () => (isEdit ? openShipEditor() : setShipOpen(!isShipOpen()));
+$("#shipChev").onclick = () => (isEdit ? openShipEditor() : setShipOpen(!isShipOpen()));
 
 // Owner: ⋯ → Add note / address
 const radio = (name, value) => { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; };
@@ -1785,12 +1809,14 @@ function openDetails({ focus = true } = {}) {
   if (d.address || d.recipient_name) lbl.append("Shipping address");
   else { lbl.append("Add shipping address "); const o = document.createElement("span"); o.className = "opt"; o.textContent = "(optional)"; lbl.append(o); }
   setAddrOpen(false); // closed until the owner opens it
+  $("#detailsForm").classList.remove("addr-only");
   $("#detailsForm").hidden = false;
   renderDetails();
   if (focus) $("#noteInput").focus();
 }
 function closeDetails() {
   $("#detailsForm").hidden = true;
+  $("#detailsForm").classList.remove("addr-only");
   renderDetails();
   $("#listMenuBtn").focus();
 }
