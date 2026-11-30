@@ -21,7 +21,7 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src https: data: 'self'; connect-src 'self' https://tpwsbimymlyjcotkvrqd.supabase.co; base-uri 'none'; form-action 'none'" />
   <link rel="icon" href="raven.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="share.css?v=202611292214" />
+  <link rel="stylesheet" href="share.css?v=202611292245" />
 </head>
 <body>
   <header id="head" class="head">
@@ -149,6 +149,10 @@
       <div id="noteRow" class="note-row" hidden>
         <p id="noteText" class="note-text"></p>
       </div>
+      <!-- Owner's page (Nov 29, Figma "Add item button" I7): + Add item on the left, the address card (or the
+           address editor) fills the rest. Friends and family only ever see the address card. -->
+      <div id="ownerRow" class="owner-row">
+      <button id="addItemBtn" class="add-item-btn" type="button" aria-label="Add item" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="ai-long">Add item</span><span class="ai-short" aria-hidden="true">Add</span></button>
       <div id="ship" class="ship" hidden>
         <div class="ship-row">
           <button id="shipToggle" class="ship-toggle" type="button" aria-expanded="false" aria-controls="shipBody">
@@ -202,6 +206,7 @@
           <button class="btn-save" type="submit">Save</button>
         </div>
       </form>
+      </div>
     </section>
     <!-- How the list works: under the owner's note, right above the items (Sean, Nov 26) -->
     <!-- ✕ hides the tips in this browser for good (localStorage nfa-tips-hidden); never the edit-link warning -->
@@ -414,11 +419,11 @@
     </article>
   </template>
 
-  <script src="config.js?v=202611292214"></script>
-  <script src="amazon.js?v=202611292214"></script>
-  <script src="price.js?v=202611292214"></script>
-  <script src="auth.js?v=202611292214"></script>
-  <script src="captcha.js?v=202611292214"></script>
-  <script src="share.js?v=202611292214"></script>
+  <script src="config.js?v=202611292245"></script>
+  <script src="amazon.js?v=202611292245"></script>
+  <script src="price.js?v=202611292245"></script>
+  <script src="auth.js?v=202611292245"></script>
+  <script src="captcha.js?v=202611292245"></script>
+  <script src="share.js?v=202611292245"></script>
 </body>
 </html>

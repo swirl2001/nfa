@@ -1760,7 +1760,9 @@ function renderDetails() {
     setShipOpen(!isEdit && (reopen || isShipOpen())); // closed by default; stays as the viewer left it (owner: always closed, it opens the editor)
     if (isEdit) $("#shipChev").setAttribute("aria-label", "Edit shipping address");
   }
-  $("#details").hidden = $("#noteRow").hidden && ship.hidden && !editing;
+  // Owner (not the preview): + Add item beside the address (I7). Hidden while the full note + address form is open.
+  $("#addItemBtn").hidden = !isEdit || (editing && !addrOnly);
+  $("#details").hidden = $("#noteRow").hidden && ship.hidden && !editing && $("#addItemBtn").hidden;
 }
 const isShipOpen = () => $("#shipToggle").getAttribute("aria-expanded") === "true";
 function setShipOpen(open) {
@@ -1771,6 +1773,7 @@ function setShipOpen(open) {
 }
 // Owner's own page: the row opens the address editor itself (note + address form, address part open),
 // no read-only view, no Copy (Sean, Nov 29). Friends and family and the preview keep open/close + Copy.
+$("#addItemBtn").onclick = () => openNewItem();
 function openShipEditor() {
   openDetails({ focus: false });
   $("#detailsForm").classList.add("addr-only"); // just the address part; the note keeps showing as text above

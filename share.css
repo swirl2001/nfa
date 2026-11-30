@@ -363,7 +363,27 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .landing-mine .text-link { font-size: 16px; }
 
 /* ---- Note + shipping address (migration 007) ---- */
-.details { display: grid; gap: 12px; margin: 0 0 22px; max-width: 640px; }
+.details { display: grid; gap: 12px; margin: 0 0 22px; } /* full width since Nov 29 (address row spans the grid); the note and the full form stay capped */
+/* Owner row (Nov 29, I7): [+ Add item] [Shipping address ……… ⌄]; the address editor takes the card's place. */
+.owner-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.owner-row > .ship, .owner-row > .details-form { flex: 1; min-width: 0; }
+.owner-row:not(:has(> :not([hidden]))) { display: none; }
+.details-form:not(.addr-only) { max-width: var(--text-max); } /* the full note + address form keeps a readable width */
+.add-item-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px;
+  background: var(--card); color: var(--ink); border: 0; border-radius: 12px; box-shadow: var(--shadow);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.add-item-btn svg { flex: none; }
+.add-item-btn .ai-short { display: none; }
+@media (max-width: 480px) { .add-item-btn .ai-long { display: none; } .add-item-btn .ai-short { display: inline; } } /* phones: "+ Add" (Sean, Nov 29) */
+.add-item-btn:hover { background: linear-gradient(var(--hover), var(--hover)), var(--card); }
+.add-item-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 480px) {
+  /* Phones: with no address yet, Add item fills the row; while editing the address, the editor gets the whole row */
+  .owner-row:not(:has(> .ship:not([hidden]))):not(:has(> .details-form:not([hidden]))) > .add-item-btn { flex: 1; }
+  .owner-row:has(> .details-form:not([hidden])) > .add-item-btn { display: none; }
+}
 .note-text { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .ship { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
 .ship-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; min-height: 48px; }
