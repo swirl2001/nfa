@@ -1820,7 +1820,11 @@ function closeDetails() {
   renderDetails();
   $("#listMenuBtn").focus();
 }
-$("#addrToggle").onclick = () => { setAddrOpen($("#addrPanel").hidden); if (!$("#addrPanel").hidden) $("#recipientInput").focus(); };
+$("#addrToggle").onclick = () => {
+  // Opened from the address row (address only): closing it closes the whole editor, like Cancel (Sean, Nov 29).
+  if ($("#detailsForm").classList.contains("addr-only") && !$("#addrPanel").hidden) { closeDetails(); $("#shipToggle").focus(); return; }
+  setAddrOpen($("#addrPanel").hidden); if (!$("#addrPanel").hidden) $("#recipientInput").focus();
+};
 $("#detailsCancel").onclick = closeDetails;
 // Keyboard: Return saves (Shift+Return = new line in the note). The address box keeps Return for new
 // lines; ⌘/Ctrl+Return saves from anywhere. Escape cancels. (Single-line boxes submit on Return natively.)
