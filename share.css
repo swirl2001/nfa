@@ -784,6 +784,7 @@ a.btn-save { text-decoration: none; }
 :root { --error: #c5221f; }
 @media (prefers-color-scheme: dark) { :root { --error: #f28b82; } }
 .ship-signin { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; }
+.ship-body.locked { padding-left: 14px; } /* locked (signed out): text and sign-in links line up with the lock icon (Nov 29) */
 
 /* Text fields + dropdowns outline (Nov 25, Figma variable field/stroke): visible on cards in light and dark. */
 :root { --field-stroke: #dadce0; }

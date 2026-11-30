@@ -1732,6 +1732,7 @@ function renderDetails() {
     $("#shipCopy").onclick = () => copyText(copyAll, "Address copied.");
     const body = $("#shipBody");
     body.textContent = "";
+    body.classList.toggle("locked", !addrShown); // signed out: the text lines up with the lock icon
     if (addrShown) {
       const a = document.createElement("address");
       a.textContent = addr;
@@ -1740,9 +1741,9 @@ function renderDetails() {
     } else {
       const p = document.createElement("p");
       p.className = "ship-muted";
-      p.textContent = "This address is shared with anyone who signs in.";
+      p.textContent = "Address shared with anyone signed in"; // one line on phones (Sean, Nov 29)
       const b = document.createElement("button");
-      b.type = "button"; b.className = "text-link"; b.textContent = "Sign in with Google to see it";
+      b.type = "button"; b.className = "text-link"; b.textContent = "Sign in with Google";
       b.onclick = () => { if (preview) { toast("This is a preview. Friends and family sign in here to see your address."); return; } try { sessionStorage.setItem(SHIP_OPEN, "1"); } catch (e) {} NFAAuth.signIn(); };
       const m = document.createElement("button");
       m.type = "button"; m.className = "text-link"; m.textContent = "Sign in with email";
