@@ -1743,7 +1743,7 @@ function renderDetails() {
       p.className = "ship-muted";
       p.textContent = "Address shared with anyone signed in"; // one line on phones (Sean, Nov 29)
       const b = document.createElement("button");
-      b.type = "button"; b.className = "text-link"; b.textContent = "Sign in with Google";
+      b.type = "button"; b.className = "btn-save"; b.textContent = "Sign in with Google"; // our pill (Sean, Nov 29)
       b.onclick = () => { if (preview) { toast("This is a preview. Friends and family sign in here to see your address."); return; } try { sessionStorage.setItem(SHIP_OPEN, "1"); } catch (e) {} NFAAuth.signIn(); };
       const m = document.createElement("button");
       m.type = "button"; m.className = "text-link"; m.textContent = "Sign in with email";
@@ -1752,8 +1752,8 @@ function renderDetails() {
         openEmail({ after: () => { try { sessionStorage.setItem(SHIP_OPEN, "1"); } catch (e) {} location.reload(); } });
       };
       const row = document.createElement("div");
-      row.className = "ship-signin";
-      row.append(b, m);
+      row.className = "ship-signin form-actions"; // Save/Cancel pattern: email link, then the Google pill on the far right
+      row.append(m, b);
       body.append(p, row);
     }
     let reopen = false;
