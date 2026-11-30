@@ -399,10 +399,15 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .vis { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .vis label { display: flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
 .vis input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
+/* Same row as the closed address card (.ship-row): 48px tall, 14px in, 15px label, chevron in the same spot,
+   so opening/closing doesn't shift anything (Sean, Nov 29). Negative margins cancel the block's 12px/14px padding. */
 .addr-toggle {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 2px 0;
+  display: flex; align-items: center; gap: 10px; width: calc(100% + 28px); min-height: 48px; margin: -12px -14px 0;
+  padding: 6px 15px 6px 14px; box-sizing: border-box;
   background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
 }
+.addr-toggle:not(.open) { margin-bottom: -12px; } /* closed: the block is just the 48px row, like the card */
+.addr-toggle .edit-h { font-size: 15px; }
 .addr-toggle .chev { margin-left: auto; flex: none; }
 .addr-panel { display: grid; gap: 10px; }
 .details-actions { display: flex; gap: 18px; align-items: center; }
