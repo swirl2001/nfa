@@ -116,14 +116,16 @@ async function readCapped(res, max) {
   return new TextDecoder("utf-8", { fatal: false }).decode(all);
 }
 
-const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'" };
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'", mdash: "—", ndash: "–", hellip: "…",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", trade: "™", reg: "®", copy: "©", deg: "°", times: "×", frac12: "½", eacute: "é" };
 function decode(s) {
   return String(s || "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (m, e) => {
     if (e[0] === "#") { const c = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; }
     return ENT[e.toLowerCase()] ?? m;
   });
 }
-const plain = (s) => decode(String(s || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+// Twice: some shops encode twice ("Amber &amp;amp; Moss" → "Amber & Moss"; Nov 29).
+const plain = (s) => decode(decode(String(s || "").replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 function attrs(tag) {
   const out = {};
   for (const m of tag.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g)) out[m[1].toLowerCase()] = decode(m[3] ?? m[4] ?? m[5] ?? "");
