@@ -9,6 +9,17 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Robots-Tag: noindex, nofollow
 
+# Search engines (Dec 2 2026): Privacy and Terms may be indexed. The home page is lifted by
+# functions/_middleware.js (only without a list code); every list keeps noindex.
+/privacy
+  ! X-Robots-Tag
+/terms
+  ! X-Robots-Tag
+/robots.txt
+  ! X-Robots-Tag
+/sitemap.xml
+  ! X-Robots-Tag
+
 # Bot check page: framed by our own pages and the NFA extension; loads Cloudflare Turnstile.
 /turnstile*
   ! Content-Security-Policy

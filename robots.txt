@@ -1,0 +1,4 @@
+# Lists stay out of search results through noindex on each list page (crawlers must be able to read it).
+User-agent: *
+Disallow: /api/
+Sitemap: https://nfawishlist.com/sitemap.xml
