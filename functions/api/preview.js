@@ -4,7 +4,9 @@
 // owner, the same way the extension reads a page (schema.org Product JSON-LD first, then Open Graph).
 // Rules:
 // - Owners only: slug + edit token must be valid (checked with the owner_details RPC), so this can't be
-//   used as an open proxy.
+//   used as an open proxy. The extension's Add item (Dec 3) sends its Supabase sign-in instead
+//   ({url, accessToken}, checked with Supabase /auth/v1/user), and only the NFA extension's own origins
+//   get CORS headers (the extension has no host permissions, so it can't read shop pages itself).
 // - No Amazon, ever (hard rule 1): Amazon links are refused before any fetch, on every redirect too,
 //   and Amazon images are dropped.
 // - Public web only: http(s), ports 80/443, no IP-address hosts, localhost or internal names.
@@ -18,6 +20,15 @@ const AMAZON = [
   /(^|\.)ssl-images-amazon\.com$/, /(^|\.)images-amazon\.com$/, /(^|\.)primevideo\.com$/, /(^|\.)audible\.[a-z.]+$/,
   /(^|\.)zappos\.com$/, /(^|\.)woot\.com$/, /(^|\.)shopbop\.com$/, /(^|\.)abebooks\.[a-z.]+$/, /(^|\.)wholefoodsmarket\.com$/,
 ];
+
+// Chrome Web Store build first, then unpacked dev builds (same list as site/config.js extensionIds).
+const EXTENSION_ORIGINS = ["kpbhoejlnjkkidpikidifjinhalmlfam", "fjfbofmpglahllnnbcbhcjnpbomablcp", "ndiaemjejodkomladnbdkhlopimhcnak"]
+  .map((id) => `chrome-extension://${id}`);
+export function corsHeaders(origin) {
+  return EXTENSION_ORIGINS.includes(origin)
+    ? { "access-control-allow-origin": origin, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "Origin" }
+    : {};
+}
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" },
@@ -40,20 +51,24 @@ export function publicUrl(raw) {
 async function handle({ request }) {
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: "bad request" }, 400); }
-  const { url, slug, token } = body || {};
-  if (typeof slug !== "string" || typeof token !== "string" || !/^[A-Za-z0-9_-]{6,64}$/.test(slug) || !/^[0-9a-f]{64}$/.test(token)) {
-    return json({ error: "owners only" }, 403);
-  }
+  const { url, slug, token, accessToken } = body || {};
+  const viaSite = typeof slug === "string" && typeof token === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(slug) && /^[0-9a-f]{64}$/.test(token);
+  const viaExtension = !viaSite && typeof accessToken === "string" && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(accessToken) && accessToken.length < 4096;
+  if (!viaSite && !viaExtension) return json({ error: "owners only" }, 403);
   const start = publicUrl(String(url || "").trim());
   if (!start) return json({ error: "bad link" }, 400);
   if (isAmazonHost(start.hostname)) return json({ error: "no amazon" }, 400);
 
-  // Owner check (cheap read of the list's own note/address). A wrong slug/token answers null, not an error.
-  const ok = await fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_details`, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${SUPABASE_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ p_slug: slug, p_token: token }),
-  }).then(async (r) => r.ok && (await r.json().catch(() => null)) !== null).catch(() => false); // wrong slug/token → null
+  // Owner check. Website: cheap read of the list's own note/address (a wrong slug/token answers null, not an
+  // error). Extension: the sign-in must be a live Supabase session (anonymous ones count, like on the site).
+  const ok = viaSite
+    ? await fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_details`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${SUPABASE_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ p_slug: slug, p_token: token }),
+    }).then(async (r) => r.ok && (await r.json().catch(() => null)) !== null).catch(() => false)
+    : await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${accessToken}` } })
+      .then(async (r) => r.ok && !!((await r.json().catch(() => null)) || {}).id).catch(() => false);
   if (!ok) return json({ error: "owners only" }, 403);
 
   const timer = AbortSignal.timeout(TIME_LIMIT_MS);
@@ -97,8 +112,11 @@ async function handle({ request }) {
 }
 
 export async function onRequest(ctx) {
-  if (ctx.request.method !== "POST") return json({ error: "POST only" }, 405);
-  return handle(ctx);
+  const cors = corsHeaders(ctx.request.headers.get("origin") || "");
+  if (ctx.request.method === "OPTIONS") return new Response(null, { status: Object.keys(cors).length ? 204 : 403, headers: cors });
+  const res = ctx.request.method !== "POST" ? json({ error: "POST only" }, 405) : await handle(ctx);
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+  return res;
 }
 
 async function readCapped(res, max) {
