@@ -161,3 +161,8 @@
 .g-charity.g-sk { min-height: 120px; }
 .g-charity.g-sk .sk-name { margin-top: 2px; }
 .sk-g-btn { width: 45%; height: 30px; margin-top: auto; border-radius: 999px; }
+
+/* Shop name on product cards links to the shop's website (Dec 4): same grey, underline on hover / focus */
+.g-shop { color: inherit; text-decoration: none; }
+.g-shop:hover, .g-shop:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.g-shop:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }

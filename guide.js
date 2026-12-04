@@ -425,9 +425,19 @@ function productCard(p) {
   const name = el("a", { class: "g-name", href: p.url, target: "_blank", rel: "noopener noreferrer", text: p.name, title: p.name });
   const txt = el("div", { class: "g-txt" }, name,
     p.price != null ? el("div", { class: "g-price", text: money(p.price, p.currency) }) : null,
-    el("div", { class: "g-meta", text: p.miles != null ? `${p.shop} · ${milesText(p.miles)}` : p.from ? `${p.shop} · Ships from ${p.from}` : p.shop }));
+    shopMeta(p));
   node.append(media, txt, rowButton(key, p.name, added));
   return node;
+}
+
+// The shop's name links to its own website (new tab; Sean, Dec 4); then distance or where it ships from.
+function shopMeta(p) {
+  let home = ""; try { home = new URL(p.url).origin + "/"; } catch (e) {}
+  const name = home
+    ? el("a", { class: "g-shop", href: home, target: "_blank", rel: "noopener noreferrer", text: p.shop, title: `${p.shop} (opens in a new tab)` })
+    : document.createTextNode(p.shop);
+  const rest = p.miles != null ? ` · ${milesText(p.miles)}` : p.from ? ` · Ships from ${p.from}` : "";
+  return el("div", { class: "g-meta" }, name, rest);
 }
 
 // Charity (Figma "Give · computer", Sean Dec 3): just the name and what they do. Donate + Add to wishlist
