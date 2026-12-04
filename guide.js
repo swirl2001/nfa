@@ -87,7 +87,11 @@ function buildGuide(box) {
   dist.append(el("hr"), el("option", { value: "any", text: "Anywhere" })); // Figma "Distance menu" (Dec 4)
   dist.value = "any"; // the options are fixed, so they show while the data loads
   dist.onchange = () => {
-    if (dist.value === "any") { G.anywhere = true; G.milesChosen = true; renderGuide(); return; }
+    if (dist.value === "any") {
+      G.anywhere = true; G.milesChosen = true;
+      if (G.data && !(G.data.anywhere || []).length) { showGuideSkeleton(); loadAnywhere().then((a) => { G.data.anywhere = a; renderGuide(); }); return; }
+      renderGuide(); return;
+    }
     if (!G.zip) { dist.value = "any"; note("Enter your ZIP code to see shops near you."); $("#gZip").focus(); return; }
     G.anywhere = false; G.miles = Number(dist.value); G.milesChosen = true; renderGuide();
   };
@@ -192,13 +196,14 @@ async function loadZip(zip) {
   cache.index = cache.index || await getJson("guide/index.json");
   const entry = zip && cache.index && cache.index.zips && cache.index.zips[zip];
   let region = null, charities = [];
-  const anywhereP = loadAnywhere();
   if (entry) {
     const [r, lat, lon] = entry;
     [region, charities] = await Promise.all([cache.regions[r] || getJson(`guide/${r}.json`), getJson(`guide/charities/${zip}.json`)]);
     if (region) { cache.regions[r] = region; region.at = { lat, lon }; }
   }
-  const anywhere = await anywhereP;
+  // "Anywhere" (333 KB) only when it's needed: no ZIP, a ZIP we don't cover, Anywhere picked, or thin local results.
+  const thin = region && region.products.filter((p) => milesBetween(region.at, p) <= MILES[MILES.length - 1]).length < 12;
+  const anywhere = (!region || thin || (G.anywhere && G.milesChosen)) ? await loadAnywhere() : [];
   $("#gGrid").removeAttribute("aria-busy");
   if (zip !== G.zip) return; // another ZIP was typed meanwhile
   if (zip) { try { localStorage.setItem(GUIDE_ZIP_KEY, zip); } catch (e) {} }
