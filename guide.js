@@ -110,12 +110,13 @@ function buildGuide(box) {
   const cats = el("nav", { id: "gCats", class: "g-cats", "aria-label": "Categories" });
   const catRow = el("div", { class: "g-cat-row" }, fbtn, el("span", { class: "g-divider", "aria-hidden": "true" }), cats);
   // Fade the edge where more categories are hidden (scrolls sideways on narrow screens and long cause lists).
+  // Left: a hard edge at the divider while the filter icon shows (Shopping); a fade on Charities.
   const fades = () => {
-    const max = catRow.scrollWidth - catRow.clientWidth;
-    catRow.classList.toggle("fade-l", catRow.scrollLeft > 2);
-    catRow.classList.toggle("fade-r", max - catRow.scrollLeft > 2);
+    const max = cats.scrollWidth - cats.clientWidth;
+    cats.classList.toggle("fade-l", cats.scrollLeft > 2 && $("#gFilterBtn").hidden);
+    cats.classList.toggle("fade-r", max - cats.scrollLeft > 2);
   };
-  catRow.addEventListener("scroll", fades, { passive: true });
+  cats.addEventListener("scroll", fades, { passive: true });
   window.addEventListener("resize", fades);
   new MutationObserver(fades).observe(cats, { childList: true });
 

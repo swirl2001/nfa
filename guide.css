@@ -52,13 +52,15 @@
 
 /* Filter icon | categories (text links) */
 .g-cat-wrap { position: relative; margin: 18px 0 22px; }
-.g-cat-row { display: flex; align-items: center; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; }
-.g-cat-row::-webkit-scrollbar { display: none; }
+/* The filter icon + divider stay put; only the category links scroll (Sean, Dec 4: hard edge at the divider). */
+.g-cat-row { display: flex; align-items: center; gap: 14px; padding: 2px 2px 4px; min-width: 0; }
+.g-cats { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 4px 14px; margin-left: -13px; } /* scroll area starts at the divider line; first link keeps its 14px space */
+.g-cats::-webkit-scrollbar { display: none; }
 /* Edge fades (Sean, Dec 4): only on a side where more links are hidden (guide.js sets .fade-l / .fade-r on scroll) */
-.g-cat-row { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+.g-cats { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
-.g-cat-row.fade-l { --fl: 40px; }
-.g-cat-row.fade-r { --fr: 40px; }
+.g-cats.fade-l { --fl: 40px; }
+.g-cats.fade-r { --fr: 40px; }
 .g-filter-btn {
   position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer;
