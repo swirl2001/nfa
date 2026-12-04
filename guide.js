@@ -348,7 +348,10 @@ function charityCard(c) {
     ? el("a", { class: "text-link", href: c.donate, target: "_blank", rel: "noopener noreferrer", text: "Donate", "aria-label": `Donate to ${c.name} (opens in a new tab)` })
     : el("a", { class: "text-link", href: c.link, target: "_blank", rel: "noopener noreferrer", text: "About ↗", "aria-label": `About ${c.name} (opens in a new tab)` });
   node.append(el("h2", { class: "g-charity-name", text: c.name }));
-  if (c.description) node.append(el("p", { class: "g-charity-desc", text: c.description })); // skipped for now (Sean, Dec 3)
+  // One grey line: cause · street (Dec 3). A description goes under it if the data ever has one.
+  const street = (c.address || "").split(",")[0].trim();
+  node.append(el("p", { class: "g-meta g-charity-meta", text: [c.cause, street].filter(Boolean).join(" · ") }));
+  if (c.description) node.append(el("p", { class: "g-charity-desc", text: c.description }));
   node.append(el("div", { class: "g-charity-row" }, more, rowButton(key, c.name, added, true)));
   return node;
 }
@@ -412,7 +415,7 @@ function itemFor(key) {
   if (key.startsWith("p:")) {
     const p = (G.data.products || []).find((x) => productKey(x) === key);
     if (!p) return null;
-    return { ...base, name: p.name, description: null, url: p.url, store: hostOf(p.url) || p.shop, image: p.image || null,
+    return { ...base, name: p.name, description: p.description || null, url: p.url, store: hostOf(p.url) || p.shop, image: p.image || null,
       price: p.price, saved_price: p.price, currency: p.price == null ? null : (p.currency || "USD"), price_label: null };
   }
   const c = (G.data.charities || []).find((x) => charityKey(x) === key);
