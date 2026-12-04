@@ -46,7 +46,22 @@ async function rpc(fn, args, anon = false) {
   if (res.status === 401 && tok) { NFAAuth.forget(); return rpc(fn, args, true); }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error((data && data.message) || `HTTP ${res.status}`);
+  if (LIST_CHANGES.test(fn)) tellExtension();
   return data;
+}
+// Your list changed here: tell the NFA extension in this browser, so its popup / side panel syncs now instead of
+// at its next 30-second check (Dec 3). Only "it changed", nothing else; several changes in a row send one note.
+const LIST_CHANGES = /^owner_(update_item|delete_item|restore_item|rename_list|set_hidden|set_owned|set_details|clear_gifted|mark_gifted)$/;
+let tellTimer = 0;
+function tellExtension() {
+  clearTimeout(tellTimer);
+  tellTimer = setTimeout(() => {
+    const rt = window.chrome && chrome.runtime && chrome.runtime.sendMessage ? chrome.runtime : null;
+    if (!rt) return;
+    for (const id of NFA_CONFIG.extensionIds || []) {
+      try { rt.sendMessage(id, { type: "nfa-changed" }, () => { void chrome.runtime.lastError; }); } catch (e) {}
+    }
+  }, 300);
 }
 const ownerRpc = (fn, extra) => rpc(fn, { p_slug: slug, p_token: editToken, ...extra });
 
