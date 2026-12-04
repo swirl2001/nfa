@@ -121,14 +121,14 @@
 .g-grid:not(.g-charities) { align-items: stretch; }
 
 /* ---- Charities (Figma "Give · computer", Dec 3): no card, no tag; name + description; actions on hover ---- */
-.g-grid.g-charities { gap: 28px 24px; }
-.g-charity { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 2px; }
-.g-charity-name { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.g-grid.g-charities { gap: 24px; align-items: stretch; }
+.g-charity { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 16px; background: var(--card); }
+.g-charity-name { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .g-charity-desc {
   margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-.g-charity-row { padding-top: 6px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.g-charity-row { margin-top: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .g-charity-row .g-row-btn { min-height: 32px; }
 @media (hover: hover) {
   /* space kept so nothing jumps; shown on hover, keyboard focus, or once added */

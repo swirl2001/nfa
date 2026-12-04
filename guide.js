@@ -347,10 +347,9 @@ function charityCard(c) {
   const more = c.donate
     ? el("a", { class: "text-link", href: c.donate, target: "_blank", rel: "noopener noreferrer", text: "Donate", "aria-label": `Donate to ${c.name} (opens in a new tab)` })
     : el("a", { class: "text-link", href: c.link, target: "_blank", rel: "noopener noreferrer", text: "About ↗", "aria-label": `About ${c.name} (opens in a new tab)` });
-  node.append(
-    el("h2", { class: "g-charity-name", text: c.name }),
-    el("p", { class: "g-charity-desc", text: c.description || c.cause }),
-    el("div", { class: "g-charity-row" }, more, rowButton(key, c.name, added, true)));
+  node.append(el("h2", { class: "g-charity-name", text: c.name }));
+  if (c.description) node.append(el("p", { class: "g-charity-desc", text: c.description })); // skipped for now (Sean, Dec 3)
+  node.append(el("div", { class: "g-charity-row" }, more, rowButton(key, c.name, added, true)));
   return node;
 }
 
