@@ -83,6 +83,8 @@ function buildGuide(box) {
   zipIn.addEventListener("change", zipChanged);
   zipIn.addEventListener("input", () => { zipIn.value = zipIn.value.replace(/\D/g, "").slice(0, 5); if (zipIn.value.length === 5) zipChanged(); });
   const dist = el("select", { id: "gMiles", class: "g-select", "aria-label": "Distance" });
+  for (const m of [0.5, 1, 2, 5, 10]) dist.append(el("option", { value: String(m), text: `Within ${m === 0.5 ? "½" : m} mile${m > 1 ? "s" : ""}` }));
+  dist.value = "1"; // the options are fixed, so they show while the data loads
   dist.onchange = () => { G.miles = Number(dist.value); G.milesChosen = true; renderGuide(); };
   const distWrap = el("div", { class: "g-select-wrap" }, dist);
   const tabs = el("div", { class: "g-tabs", role: "tablist", "aria-label": "Gift guide" });
@@ -149,11 +151,24 @@ function milesBetween(a, b) {
   const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(x));
 }
+// Loading (Dec 4): the wishlist pages' grey placeholder cards (share.css .sk / .sk-card, gentle pulse; still for
+// reduced motion) until the ZIP's gifts arrive. Charities get white cards with grey bars.
+function showGuideSkeleton() {
+  const grid = $("#gGrid");
+  grid.textContent = "";
+  grid.classList.toggle("g-charities", G.tab === "charities");
+  const bar = (cls) => el("div", { class: `sk ${cls}` });
+  for (let n = 0; n < 8; n++) {
+    grid.append(G.tab === "charities"
+      ? el("div", { class: "g-charity g-sk", "aria-hidden": "true" }, bar("sk-name"), bar("sk-desc"), bar("sk-g-btn"))
+      : el("div", { class: "sk-card", "aria-hidden": "true" }, bar("sk-media"), bar("sk-name"), bar("sk-price"), bar("sk-desc")));
+  }
+}
 async function loadZip(zip) {
   G.zip = zip;
   saveUrl();
   note("");
-  $("#gGrid").textContent = "";
+  showGuideSkeleton();
   $("#gGrid").setAttribute("aria-busy", "true");
   cache.index = cache.index || await getJson("guide/index.json");
   const entry = cache.index && cache.index.zips && cache.index.zips[zip];
@@ -167,6 +182,7 @@ async function loadZip(zip) {
   if (zip !== G.zip) return; // another ZIP was typed meanwhile
   if (!region) {
     G.data = null;
+    $("#gGrid").textContent = "";
     renderCats([]);
     $("#gSource").textContent = "";
     note(`The guide doesn't cover ${zip} yet. It starts with the San Francisco Bay Area; more places soon.`, GUIDE_DEFAULT_ZIP);
@@ -179,8 +195,6 @@ async function loadZip(zip) {
     .filter((p) => p.miles <= MILES[MILES.length - 1]);
   G.data = { zip, region: region.region, made: region.made, products, charities: Array.isArray(charities) ? charities : [] };
   const sel = $("#gMiles");
-  sel.textContent = "";
-  for (const m of MILES) sel.append(el("option", { value: String(m), text: `Within ${m === 0.5 ? "½" : m} mile${m > 1 ? "s" : ""}` }));
   // First visit: the smallest distance with a dozen or more gifts (outer neighborhoods have fewer shops close by).
   if (!G.milesChosen) G.miles = MILES.find((m) => products.filter((p) => p.miles <= m + 0.05).length >= 12) || MILES[MILES.length - 1];
   sel.value = String(G.miles);
@@ -337,8 +351,10 @@ function productCard(p) {
   const media = el("div", { class: "media" });
   const a = el("a", { class: "media-link", href: p.url, target: "_blank", rel: "noopener noreferrer", title: `Open on ${p.shop}`, "aria-label": `${p.name} at ${p.shop} (opens in a new tab)` });
   const img = el("img", { class: "img", alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+  media.classList.add("loading"); // grey pulse until the photo arrives, then it fades in (same as wishlist cards)
+  img.onload = () => media.classList.remove("loading");
+  img.onerror = () => { media.classList.remove("loading"); img.remove(); a.append(el("span", { class: "noimg" }, el("span", { class: "noimg-store", text: p.shop }))); };
   img.src = p.image;
-  img.onerror = () => { img.remove(); a.append(el("span", { class: "noimg" }, el("span", { class: "noimg-store", text: p.shop }))); };
   a.append(img);
   const ov = el("div", { class: "overlay" }, el("div", { class: "ov-bottom" }, el("span", { class: "ov-store", text: `${p.shop} ↗` })));
   media.append(a, ov);

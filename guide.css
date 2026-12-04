@@ -147,3 +147,8 @@
 .g-signin-x { position: absolute; top: 8px; right: 8px; }
 .g-signin-text { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
 .g-signin-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 18px; }
+
+/* Loading placeholders (Dec 4): share.css .sk bars; charities = white cards with grey bars */
+.g-charity.g-sk { min-height: 120px; }
+.g-charity.g-sk .sk-name { margin-top: 2px; }
+.sk-g-btn { width: 45%; height: 30px; margin-top: auto; border-radius: 999px; }
