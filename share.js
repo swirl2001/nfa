@@ -1707,6 +1707,31 @@ function showSkeleton() {
   $("#state").after(sk);
 }
 if (slug) showSkeleton();
+// ---------- owner page: show changes made in the extension (Sean, Dec 3) ----------
+// The page used to load the list once. Now your own list checks the server again when you come back to the tab or
+// click into the page (at most every 4 s), and redraws only if something changed and you're not in the middle of
+// something (dragging, typing, a menu, Add / Edit item, How many).
+let lastRefresh = 0, refreshing = false;
+const ownerBusy = () => {
+  const a = document.activeElement;
+  return !!dragged || !!$("#newItem") || !$("#menu").hidden || !!document.querySelector(".qty-edit, .editing")
+    || !!(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+};
+const itemsKey = (list) => JSON.stringify([...list].sort((a, b) => String(a.id).localeCompare(String(b.id)))
+  .map((i) => [i.id, i.name, i.description, i.price, i.currency, i.price_label, i.image, i.url, i.position, i.hidden, i.owned, i.quantity]));
+async function refreshOwnerList() {
+  if (!isEdit || preview || refreshing || document.visibilityState !== "visible" || Date.now() - lastRefresh < 4000 || ownerBusy()) return;
+  refreshing = true; lastRefresh = Date.now();
+  try {
+    const data = await ownerRpc("owner_list", {});
+    if (!data || !Array.isArray(data.items) || ownerBusy()) return;
+    if (data.title && data.title !== listTitle && !$("#title").isContentEditable) { listTitle = data.title; $("#title").textContent = listTitle; document.title = `${listTitle} · NFA Wishlist`; }
+    if (itemsKey(data.items) !== itemsKey(items)) { items = data.items; render(true); }
+  } catch (e) {} finally { refreshing = false; }
+}
+document.addEventListener("visibilitychange", refreshOwnerList);
+window.addEventListener("focus", refreshOwnerList);
+
 load();
 
 
