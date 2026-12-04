@@ -973,6 +973,27 @@ $("#items").addEventListener("dragover", (e) => {
   if (ref !== dragged && dragged.nextElementSibling !== ref) $("#items").insertBefore(dragged, ref);
 });
 $("#items").addEventListener("drop", (e) => { if (dragged) e.preventDefault(); });
+// Scroll while dragging (Sean, Dec 3): the browser's own drag barely scrolls, and the sticky header hides the top
+// edge, so moving a card from the bottom of a long list up to the second row took ages. Near the top (just under
+// the header) or the bottom of the window the page scrolls by itself, faster the closer you get to the edge
+// (up to ~2 screens a second), every frame, even while the pointer holds still.
+const dragScroll = { y: null, raf: 0 };
+document.addEventListener("dragover", (e) => { if (dragged) dragScroll.y = e.clientY; });
+function dragScrollTick() {
+  dragScroll.raf = 0;
+  if (!dragged) { dragScroll.y = null; return; }
+  const y = dragScroll.y;
+  if (y != null) {
+    const zone = Math.min(140, innerHeight / 4);
+    const top = Math.max(0, $("#head").getBoundingClientRect().bottom); // sticky header covers this much
+    let v = 0;
+    if (y < top + zone) v = -((top + zone - Math.max(y, top)) / zone);
+    else if (y > innerHeight - zone) v = (y - (innerHeight - zone)) / zone;
+    if (v) window.scrollBy(0, Math.sign(v) * Math.round(4 + 30 * Math.min(1, Math.abs(v)) ** 2));
+  }
+  dragScroll.raf = requestAnimationFrame(dragScrollTick);
+}
+$("#items").addEventListener("dragstart", () => { if (!dragScroll.raf) dragScroll.raf = requestAnimationFrame(dragScrollTick); });
 
 // ---------- owner on the friends link, signed out (Nov 24) ----------
 $("#ownerGateSignIn").onclick = () => NFAAuth.signIn(); // back here signed in → my_edit_link → owner page
