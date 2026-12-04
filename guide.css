@@ -54,6 +54,11 @@
 .g-cat-wrap { position: relative; margin: 18px 0 22px; }
 .g-cat-row { display: flex; align-items: center; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; }
 .g-cat-row::-webkit-scrollbar { display: none; }
+/* Edge fades (Sean, Dec 4): only on a side where more links are hidden (guide.js sets .fade-l / .fade-r on scroll) */
+.g-cat-row { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.g-cat-row.fade-l { --fl: 40px; }
+.g-cat-row.fade-r { --fr: 40px; }
 .g-filter-btn {
   position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer;

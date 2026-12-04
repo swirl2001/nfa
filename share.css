@@ -57,6 +57,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
 /* Header: sticks to the top; hairline + shadow once the cards scroll under it */
 .head {
   position: sticky; top: 0; z-index: 10; background: var(--bg);
+  /* Sean, Dec 4: solid at the top, 96% at the bottom, so a hint of what scrolls underneath shows through */
+  background: linear-gradient(to bottom, var(--bg), color-mix(in srgb, var(--bg) 96%, transparent));
   border-bottom: 1px solid transparent; transition: box-shadow .15s, border-color .15s;
 }
 .head.scrolled { border-bottom-color: var(--scroll-line); box-shadow: var(--head-shadow); }

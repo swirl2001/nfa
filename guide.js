@@ -105,6 +105,15 @@ function buildGuide(box) {
   fbtn.onclick = (e) => { e.stopPropagation(); $("#gFilters").hidden ? openFilters() : closeFilters(); };
   const cats = el("nav", { id: "gCats", class: "g-cats", "aria-label": "Categories" });
   const catRow = el("div", { class: "g-cat-row" }, fbtn, el("span", { class: "g-divider", "aria-hidden": "true" }), cats);
+  // Fade the edge where more categories are hidden (scrolls sideways on narrow screens and long cause lists).
+  const fades = () => {
+    const max = catRow.scrollWidth - catRow.clientWidth;
+    catRow.classList.toggle("fade-l", catRow.scrollLeft > 2);
+    catRow.classList.toggle("fade-r", max - catRow.scrollLeft > 2);
+  };
+  catRow.addEventListener("scroll", fades, { passive: true });
+  window.addEventListener("resize", fades);
+  new MutationObserver(fades).observe(cats, { childList: true });
 
   const pop = buildFilters();
   const grid = el("section", { id: "gGrid", class: "grid g-grid", role: "tabpanel", "aria-live": "polite" });
