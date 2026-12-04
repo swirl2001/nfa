@@ -336,20 +336,21 @@ function productCard(p) {
   return node;
 }
 
-// Charity card (Figma "Give"): cause, name, address, Details ↗ (ProPublica) and Add to wishlist.
+// Charity (Figma "Give · computer", Sean Dec 3): just the name and what they do. Donate + Add to wishlist
+// show on hover / keyboard focus on computers (and stay once it's on your wishlist); always shown on touch.
+// Donate goes to the group's own donation page when the data has one (c.donate); otherwise "About ↗".
 function charityCard(c) {
   const key = charityKey(c);
   const added = G.onList.has(key);
   const node = el("article", { class: "g-charity" + (added ? " added" : "") });
   node.dataset.key = key;
-  const row = el("div", { class: "g-charity-row" },
-    el("a", { class: "text-link", href: c.link, target: "_blank", rel: "noopener noreferrer", text: "Details ↗", title: `${c.name} on ProPublica's nonprofit explorer` }),
-    rowButton(key, c.name, added, true));
+  const more = c.donate
+    ? el("a", { class: "text-link", href: c.donate, target: "_blank", rel: "noopener noreferrer", text: "Donate", "aria-label": `Donate to ${c.name} (opens in a new tab)` })
+    : el("a", { class: "text-link", href: c.link, target: "_blank", rel: "noopener noreferrer", text: "About ↗", "aria-label": `About ${c.name} (opens in a new tab)` });
   node.append(
-    el("span", { class: "g-cause", text: c.cause }),
     el("h2", { class: "g-charity-name", text: c.name }),
-    el("p", { class: "g-meta", text: c.address }),
-    row);
+    el("p", { class: "g-charity-desc", text: c.description || c.cause }),
+    el("div", { class: "g-charity-row" }, more, rowButton(key, c.name, added, true)));
   return node;
 }
 
