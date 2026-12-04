@@ -21,7 +21,8 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src https: data: 'self'; connect-src 'self' https://tpwsbimymlyjcotkvrqd.supabase.co; base-uri 'none'; form-action 'none'" />
   <link rel="icon" href="raven.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="share.css?v=202612030101" />
+  <link rel="stylesheet" href="share.css?v=202612030201" />
+  <link rel="stylesheet" href="guide.css?v=202612030201" />
 </head>
 <body>
   <header id="head" class="head">
@@ -32,6 +33,11 @@
         <span class="brand-name">Wishlist</span>
         <span class="tagline">shop small, shop local</span>
       </a>
+      <!-- Global nav (Dec 3; Figma "Gift guide (Dec 3)"): home, guide, start and your own list. guide.js setupNav() -->
+      <nav id="nav" class="global-nav" aria-label="NFA Wishlist" hidden>
+        <a id="navGuide" class="nav-link" href="./?guide">Local gift guide</a>
+        <a id="navMine" class="nav-link" href="./?start">My wishlist</a>
+      </nav>
       <!-- Optional Google sign-in (auth.js); filled in by renderAccount() -->
       <div class="head-end">
         <!-- Friends and family view: start your own wishlist (Nov 25, Figma "Friends → users") -->
@@ -124,6 +130,8 @@
       <p>I hope it's useful, and I hope it makes this holiday season a little easier. 🙂</p>
       <p class="landing-sign">Sean</p>
     </article>
+    <!-- Local gift guide (Dec 3): ?guide[&zip=][&tab=charities]; built by guide.js -->
+    <article id="guide" class="guide" hidden></article>
     <!-- Start your wishlist (Nov 28; Figma "Friends → users" S2·1): ?start → sign in → your list. -->
     <article id="start" class="start" hidden>
       <h1 class="start-title">Start your wishlist</h1>
@@ -424,6 +432,7 @@
   <script src="auth.js?v=202611300009"></script>
   <script src="captcha.js?v=202611300009"></script>
   <script src="scroll-header.js?v=202611300020"></script>
-  <script src="share.js?v=202612030701"></script>
+  <script src="guide.js?v=202612030801"></script>
+  <script src="share.js?v=202612030801"></script>
 </body>
 </html>

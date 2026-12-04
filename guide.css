@@ -1,0 +1,142 @@
+/* Local gift guide + global nav (Dec 3 2026; Figma "Gift guide (Dec 3)", Pattern library "Card photo hover").
+   Selected / current items are Semi Bold with a 2px underline; the rest Regular in the same ink (Sean, Dec 3). */
+:root { --g-on: rgba(32, 33, 36, .1); }
+@media (prefers-color-scheme: dark) { :root { --g-on: rgba(232, 234, 237, .14); } }
+
+/* ---- Global nav: Local gift guide · My wishlist ---- */
+.global-nav { display: flex; align-items: center; gap: 24px; margin-left: auto; }
+.has-nav .head-end { margin-left: 12px; }
+.nav-link, .g-cat {
+  padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+  color: var(--ink); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.3; text-decoration: none; white-space: nowrap;
+}
+.nav-link:hover:not([aria-current]), .g-cat:hover:not([aria-current]) { text-decoration: underline; text-underline-offset: 4px; }
+.nav-link[aria-current], .g-cat[aria-current] { font-weight: 600; border-bottom-color: var(--ink); }
+.nav-link:focus-visible, .g-cat:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 560px) { /* phones: the links get their own row under the logo */
+  .has-nav .top { flex-wrap: wrap; row-gap: 4px; }
+  .global-nav { order: 3; flex-basis: 100%; margin-left: 0; }
+  .has-nav .head-end { margin-left: auto; }
+}
+
+/* ---- Page ---- */
+.guide { padding: 12px 0 8px; }
+.g-title { font-size: 40px; line-height: 1.1; margin: 0; }
+.g-lead { margin: 6px 0 22px; color: var(--muted); font-size: 16px; }
+@media (max-width: 560px) { .g-title { font-size: 32px; } .g-lead { font-size: 15px; margin-bottom: 18px; } }
+
+.g-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.g-push { flex: 1; }
+.g-zip {
+  display: flex; align-items: center; gap: 8px; width: 150px; min-height: 40px; padding: 0 12px;
+  background: var(--card); border: 1px solid var(--field-stroke, var(--line)); border-radius: 8px; color: var(--ink); cursor: text;
+}
+.g-zip:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+.g-zip-in { flex: 1; min-width: 0; border: 0; padding: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; outline: none; }
+.g-select-wrap select { min-height: 40px; min-width: 150px; }
+.g-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--hover); }
+.g-tab {
+  min-height: 33px; padding: 6px 18px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: 14px; font-weight: 400;
+}
+.g-tab[aria-selected="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(60, 64, 67, .2); }
+.g-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 560px) {
+  .g-zip { flex: 1 1 0; width: auto; min-width: 0; }
+  .g-select-wrap { flex: none; }
+  .g-select-wrap select { min-width: 0; }
+  .g-push { display: none; }
+  .g-tabs { flex-basis: 100%; }
+  .g-tab { flex: 1; }
+}
+
+/* Filter icon | categories (text links) */
+.g-cat-wrap { position: relative; margin: 18px 0 22px; }
+.g-cat-row { display: flex; align-items: center; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; }
+.g-cat-row::-webkit-scrollbar { display: none; }
+.g-filter-btn {
+  position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer;
+}
+.g-filter-btn:hover, .g-filter-btn[aria-expanded="true"] { background: var(--hover); }
+.g-filter-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.g-filter-count {
+  position: absolute; top: 0; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: var(--btn); color: var(--on-btn); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
+}
+.g-divider { flex: none; width: 1px; height: 20px; background: var(--line); }
+.g-cats { display: flex; align-items: center; gap: 20px; }
+@media (max-width: 560px) { .g-cats { gap: 18px; } }
+
+/* Filters popover: Price + Sort by price */
+.g-pop {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 360px; max-width: calc(100vw - 32px);
+  padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.g-pop-h { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.g-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.g-chip {
+  min-height: 32px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); cursor: pointer;
+  color: var(--ink); font: inherit; font-size: 13px; font-weight: 600;
+}
+.g-chip:hover { border-color: var(--muted); }
+.g-chip[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.g-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.g-pop-foot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+
+/* ---- Product cards (photo hover = the wishlist cards' overlay from share.css) ---- */
+.g-card .media-link { cursor: pointer; }
+.g-add {
+  position: absolute; top: 8px; right: 8px; z-index: 2; padding: 7px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #fff; color: #202124; font: inherit; font-size: 13px; font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.media:hover .g-add, .g-add:focus-visible { opacity: 1; pointer-events: auto; }
+.g-add:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.g-check { position: absolute; top: 8px; right: 8px; z-index: 2; pointer-events: auto; }
+.g-txt { padding: 8px 2px 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.g-name { font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.g-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.g-price { font-size: 15px; }
+.g-meta { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* "+ Add to wishlist" / "✓ On your wishlist" button under the details: touch screens (and charity cards) */
+.g-row-btn {
+  display: none; align-items: center; justify-content: center; min-height: 36px; padding: 6px 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600;
+}
+.g-row-btn:hover { border-color: var(--muted); }
+.g-row-btn.on { background: var(--g-on); border-color: transparent; color: var(--muted); }
+.g-row-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.g-row-btn.always { display: inline-flex; }
+@media (hover: none) {
+  .g-add, .g-check { display: none; }
+  .g-card .g-row-btn { display: flex; width: 100%; margin-top: 10px; }
+  .g-card { height: 100%; }
+  .g-card .g-txt { flex: 1; }
+}
+.g-grid:not(.g-charities) { align-items: stretch; }
+
+/* ---- Charity cards (Figma "Give") ---- */
+.g-grid.g-charities { align-items: stretch; }
+.g-charity {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 14px 12px;
+  border-radius: 14px; background: var(--card); box-shadow: var(--shadow);
+}
+.g-cause { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--hover); font-size: 12px; font-weight: 600; }
+.g-charity-name { margin: 4px 0 0; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.g-charity-row { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+.g-note:not([hidden]) { display: block; padding: 8px 0 24px; color: var(--muted); }
+.g-source { margin: 32px 0 0; color: var(--muted); font-size: 12.5px; max-width: var(--text-max); }
+
+/* ---- Signed out: "Start your wishlist" card ---- */
+.g-signin { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .4); }
+.g-signin[hidden] { display: none; }
+.g-signin-card { position: relative; width: 100%; max-width: 420px; padding: 24px; border-radius: 16px; background: var(--card); box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.g-signin-x { position: absolute; top: 8px; right: 8px; }
+.g-signin-text { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
+.g-signin-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 18px; }

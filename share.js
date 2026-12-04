@@ -260,6 +260,7 @@ async function load() {
   if (authMsg) toast(authMsg);
   maybeAutoSignIn(); // in parallel: only acts if the NFA extension here is signed in and this site isn't
   if (!slug && params.has("start")) { showStart(); return; } // nfawishlist.com/?start → Start your wishlist
+  if (!slug && params.has("guide")) { showGuide(); return; } // nfawishlist.com/?guide → Local gift guide (guide.js)
   if (!slug) { showLanding(); return; } // nfawishlist.com with no list code → home page
   // Signed in and it's your list: edit it here (same as the private edit link, but the token
   // stays in memory, so the address bar keeps showing the friends link).
@@ -287,6 +288,7 @@ async function load() {
   if (isEdit && data.owner_signed_in === false) ownerSignedIn = false;
   const owner = isEdit || viewOnlyOwner || ownsHere || data.is_owner === true;
   document.body.classList.add(isEdit ? "owner" : owner ? "owner-view" : "friend");
+  if (isEdit) setupNav("mine"); // your own list: Local gift guide · My wishlist (guide.js)
   if (preview) document.body.classList.add("preview");
   listTitle = data.title;
   renderHeader(owner);
@@ -317,6 +319,7 @@ function showStart() {
   setState("");
   document.body.classList.add("home", "start-page");
   document.title = "Start your wishlist · NFA Wishlist";
+  setupNav("mine");
   $("#start").hidden = false;
   $("#startGoogle").onclick = () => NFAAuth.signIn();
   $("#startEmail").onclick = () => openEmail({ after: () => { renderAccount(); goStart(); } });
@@ -352,6 +355,7 @@ function showLanding() {
   document.body.classList.add("home");
   document.title = "NFA Wishlist · Shop small, shop local";
   $("#landing").hidden = false;
+  setupNav(null);
   // Phones, Safari, Firefox (Nov 28): the main button starts a list on the website instead of the Chrome store.
   if (!chromeComputer()) {
     // Worded for phones (the extension and right-click are computer-only).
@@ -386,28 +390,11 @@ function setupHomeFoot() {
   b.removeAttribute("target");
 }
 
-// Home page, signed in: link to your own list.
-async function showMyListLink() {
-  const box = $("#myList");
+// Home page (Dec 3): the global nav's "My wishlist" replaces the old header link ("Open your list" /
+// "Start your wishlist"); setupNav() points it at your list, or at ?start when you don't have one.
+function showMyListLink() {
   $("#openMine").hidden = true;
-  if (!NFAAuth.user()) { box.hidden = true; return; }
-  const mine = await rpc("my_list_link", {}).catch(() => null);
-  box.textContent = "";
-  if (mine && mine.slug) {
-    // Nov 25 (Sean): in the header next to your picture, not under the first paragraph.
-    const a = $("#openMine");
-    a.href = `${location.pathname}?list=${encodeURIComponent(mine.slug)}`;
-    a.textContent = "Open your list";
-    a.hidden = false;
-    box.hidden = true;
-    return;
-  }
-  box.hidden = true;
-  // Signed in, no list yet (Nov 28): "Start your wishlist" in the header.
-  const a = $("#openMine");
-  a.href = `${location.pathname}?start`;
-  a.textContent = "Start your wishlist";
-  a.hidden = false;
+  $("#myList").hidden = true;
 }
 
 // The website's sign-in ran out or was rejected (Nov 29): show "Sign in" again and say so once.
