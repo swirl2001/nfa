@@ -124,8 +124,10 @@ function buildGuide(box) {
   const grid = el("section", { id: "gGrid", class: "grid g-grid", role: "tabpanel", "aria-live": "polite" });
   const noteEl = el("p", { id: "gNote", class: "state g-note", role: "status", hidden: true });
   const src = el("p", { id: "gSource", class: "g-source" });
+  // For shops (Dec 4; Figma "Shops: join / remove" 4): under the gifts, next to the sources line.
+  const forShops = el("p", { class: "g-source g-for-shops" }, "Are you an independent shop? ", el("a", { class: "text-link inline", href: "shops", text: "Add your shop" }));
   // Notes sit right under the ZIP / distance row; categories stay directly above the grid (Sean, Dec 4).
-  box.append(head, controls, noteEl, el("div", { class: "g-cat-wrap" }, catRow, pop), grid, src);
+  box.append(head, controls, noteEl, el("div", { class: "g-cat-wrap" }, catRow, pop), grid, src, forShops);
   document.addEventListener("click", (e) => { if (!$("#gFilters").hidden && !e.target.closest("#gFilters, #gFilterBtn")) closeFilters(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#gFilters").hidden) { closeFilters(); $("#gFilterBtn").focus(); } });
 }

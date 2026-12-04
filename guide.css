@@ -166,3 +166,4 @@
 .g-shop { color: inherit; text-decoration: none; }
 .g-shop:hover, .g-shop:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .g-shop:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.g-for-shops { margin-top: 8px; }

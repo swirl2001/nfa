@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>For shops · NFA Wishlist</title>
+  <meta name="description" content="Independent shops: add your shop to the NFA Wishlist Local gift guide for free, or remove it." />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <link rel="icon" href="raven.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="share.css?v=202612040001" />
+  <link rel="stylesheet" href="shops.css?v=202612040001" />
+</head>
+<!-- For shops (Dec 4 2026; Figma "Shops: join / remove"): /shops = join the Local gift guide, /shops?remove = leave it,
+     /shops?confirm=… (the shop's email link) and /shops?review=… (Sean's email link) show one button that does it.
+     shops.js talks to /api/shops (site/functions/api/shops.js). -->
+<body class="page shops-page">
+  <header class="head" id="head">
+    <div class="top">
+      <a class="brand brand-link" href="./" aria-label="NFA Wishlist home">
+        <img class="brand-mark" src="raven.svg" width="28" height="28" alt="" />
+        <span class="logo">NFA</span>
+        <span class="brand-name">Wishlist</span>
+        <span class="tagline">shop small, shop local</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="wrap shops" id="shops">
+    <noscript><p>This page needs JavaScript. Email <a href="mailto:hello@nfawishlist.com">hello@nfawishlist.com</a> to add or remove your shop.</p></noscript>
+  </main>
+
+  <footer class="foot">
+    <p id="footMade">Made with <b>NFA Wishlist</b>, a free extension for saving gifts from independent shops.</p>
+    <nav class="foot-links" aria-label="About NFA Wishlist"><a href="./">Home</a><a href="privacy">Privacy</a><a href="terms">Terms</a><a href="shops" aria-current="page">For shops</a></nav>
+  </footer>
+
+  <script src="config.js?v=202612040001"></script>
+  <script src="captcha.js?v=202612040001"></script>
+  <script src="shops.js?v=202612040001"></script>
+</body>
+</html>

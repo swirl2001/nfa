@@ -26,7 +26,7 @@
 
   <main class="wrap prose">
     <h1>Privacy policy</h1>
-    <p class="meta">Last updated November 28, 2026</p>
+    <p class="meta">Last updated December 4, 2026</p>
 
     <p>NFA Wishlist (“NFA”, “we”) is a free Chrome extension and website for saving gifts from independent shops and sharing them with friends and family. This policy explains what we collect, why, and how to delete it. The short version: we collect only what's needed to keep your list working, we don't sell or share it with advertisers, and we don't track you around the web.</p>
 
@@ -60,6 +60,16 @@
       <li><b>Small notes in their own browser</b> (localStorage, not cookies): which items they marked, the last store page they opened from the list (so we can ask “Did you buy it?” when they come back; forgotten after 3 days), which lists' edit links were opened in that browser (so list owners don't see purchases), and the random code used for the gift-mark limit, and whether you closed the tips above the list.</li>
     </ul>
     <p><b>The list owner doesn't see</b> what's been marked as gifted unless they choose to look (“Preview &amp; manage” → “Show gifted”, after a spoiler warning). They can then make an item available again, which removes its gift marks. <b>They never see who marked something.</b></p>
+
+    <h3>Local gift guide (website)</h3>
+    <ul>
+      <li>The guide shows products from independent shops' own websites and charities from the IRS's public list. The ZIP code you type stays in your browser (localStorage) so the guide remembers it; we don't store it. If you add a gift before signing in, your browser holds which gift it was until you're back signed in, then forgets it.</li>
+    </ul>
+
+    <h3>If you're a shop joining or leaving the gift guide</h3>
+    <ul>
+      <li>When a shop fills in the form at nfawishlist.com/shops, we store what it typed (shop name, website, email, ZIP code, whether it's online only and ships anywhere in the US, and its OK to show its products), the request's status, and a scrambled (one-way hashed) version of its network address, used only to stop too many requests at once. We use the email to confirm the request, to tell the shop when its products are in the guide, and for nothing else. The form uses Cloudflare Turnstile to check it's a person. Emails are sent with Resend.</li>
+    </ul>
 
     <h3>Automatically</h3>
     <ul>
@@ -116,7 +126,7 @@
 
   <footer class="foot">
     <p>Made with <b>NFA Wishlist</b>, a free extension for saving gifts from independent shops. No Amazon links, ever.</p>
-    <nav class="foot-links" aria-label="About NFA Wishlist"><a href="./">Home</a><a href="privacy" aria-current="page">Privacy</a><a href="terms">Terms</a></nav>
+    <nav class="foot-links" aria-label="About NFA Wishlist"><a href="./">Home</a><a href="privacy" aria-current="page">Privacy</a><a href="terms">Terms</a><a href="shops">For shops</a></nav>
   </footer>
   <script src="scroll-header.js?v=202611300020"></script>
 </body>
