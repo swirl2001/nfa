@@ -63,7 +63,7 @@ function showGuide() {
   G.tab = q.get("tab") === "charities" ? "charities" : "shopping";
   let zip = (q.get("zip") || "").trim();
   if (!/^\d{5}$/.test(zip)) { try { zip = localStorage.getItem(GUIDE_ZIP_KEY) || ""; } catch (e) {} }
-  if (!/^\d{5}$/.test(zip)) zip = GUIDE_DEFAULT_ZIP;
+  if (!/^\d{5}$/.test(zip)) zip = ""; // no ZIP yet → "Anywhere" (Dec 4)
   $("#gZip").value = zip;
   setTab(G.tab, false);
   loadZip(zip);
@@ -77,15 +77,20 @@ function buildGuide(box) {
     el("p", { class: "g-lead", text: "Gifts from independent shops near you, and local groups to give to. Add anything to your wishlist." }));
 
   // ZIP + distance | Shopping / Charities
-  const zipIn = el("input", { id: "gZip", class: "g-zip-in", type: "text", inputmode: "numeric", autocomplete: "postal-code", maxlength: "5", "aria-label": "ZIP code" });
+  const zipIn = el("input", { id: "gZip", class: "g-zip-in", type: "text", inputmode: "numeric", autocomplete: "postal-code", maxlength: "5", placeholder: "ZIP code", "aria-label": "ZIP code" });
   const zipBox = el("label", { class: "g-zip" }, svgIcon("pin"), zipIn);
   zipIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); zipChanged(); } });
   zipIn.addEventListener("change", zipChanged);
   zipIn.addEventListener("input", () => { zipIn.value = zipIn.value.replace(/\D/g, "").slice(0, 5); if (zipIn.value.length === 5) zipChanged(); });
   const dist = el("select", { id: "gMiles", class: "g-select", "aria-label": "Distance" });
-  for (const m of [0.5, 1, 2, 5, 10]) dist.append(el("option", { value: String(m), text: `Within ${m === 0.5 ? "½" : m} mile${m > 1 ? "s" : ""}` }));
-  dist.value = "1"; // the options are fixed, so they show while the data loads
-  dist.onchange = () => { G.miles = Number(dist.value); G.milesChosen = true; renderGuide(); };
+  for (const m of MILES) dist.append(el("option", { value: String(m), text: `Within ${m === 0.5 ? "½" : m} mile${m > 1 ? "s" : ""}` }));
+  dist.append(el("hr"), el("option", { value: "any", text: "Anywhere" })); // Figma "Distance menu" (Dec 4)
+  dist.value = "any"; // the options are fixed, so they show while the data loads
+  dist.onchange = () => {
+    if (dist.value === "any") { G.anywhere = true; G.milesChosen = true; renderGuide(); return; }
+    if (!G.zip) { dist.value = "any"; note("Enter your ZIP code to see shops near you."); $("#gZip").focus(); return; }
+    G.anywhere = false; G.miles = Number(dist.value); G.milesChosen = true; renderGuide();
+  };
   const distWrap = el("div", { class: "g-select-wrap" }, dist);
   const tabs = el("div", { class: "g-tabs", role: "tablist", "aria-label": "Gift guide" });
   for (const [id, label] of [["shopping", "Shopping"], ["charities", "Charities"]]) {
@@ -103,9 +108,10 @@ function buildGuide(box) {
 
   const pop = buildFilters();
   const grid = el("section", { id: "gGrid", class: "grid g-grid", role: "tabpanel", "aria-live": "polite" });
-  const note = el("p", { id: "gNote", class: "state g-note", hidden: true });
+  const noteEl = el("p", { id: "gNote", class: "state g-note", role: "status", hidden: true });
   const src = el("p", { id: "gSource", class: "g-source" });
-  box.append(head, controls, el("div", { class: "g-cat-wrap" }, catRow, pop), note, grid, src);
+  // Notes sit right under the ZIP / distance row; categories stay directly above the grid (Sean, Dec 4).
+  box.append(head, controls, noteEl, el("div", { class: "g-cat-wrap" }, catRow, pop), grid, src);
   document.addEventListener("click", (e) => { if (!$("#gFilters").hidden && !e.target.closest("#gFilters, #gFilterBtn")) closeFilters(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#gFilters").hidden) { closeFilters(); $("#gFilterBtn").focus(); } });
 }
@@ -143,8 +149,12 @@ function zipChanged() {
 // Data (Dec 4): guide/index.json maps every covered ZIP to [region, lat, lon]; guide/<region>.json has every product
 // in the region with its shop's map point, so distances are worked out here for any of the distance options;
 // guide/charities/<zip>.json has the ZIP's local groups; guide/<region>-desc.json (descriptions) loads on the first add.
-const MILES = [0.5, 1, 2, 5, 10];
-const cache = { index: null, regions: {}, desc: {} };
+const MILES = [0.5, 1, 2, 5, 10, 25];
+const NEAR_MAX = 10; // beyond this the page widens by itself and says so
+const cache = { index: null, regions: {}, desc: {}, anywhere: null };
+// "Anywhere" (Dec 4): independent shops that ship anywhere in the US (guide/anywhere.json; shipping from each Shopify
+// store's own settings). Shown when there's no ZIP, when the ZIP isn't covered yet, and below thin local results.
+const loadAnywhere = async () => (cache.anywhere = cache.anywhere || getJson("guide/anywhere.json").then((d) => (d && Array.isArray(d.products) ? d.products.map((p) => ({ ...p, anywhere: true })) : [])));
 const getJson = (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 function milesBetween(a, b) {
   const R = 3958.8, r = (d) => (d * Math.PI) / 180;
@@ -171,44 +181,58 @@ async function loadZip(zip) {
   showGuideSkeleton();
   $("#gGrid").setAttribute("aria-busy", "true");
   cache.index = cache.index || await getJson("guide/index.json");
-  const entry = cache.index && cache.index.zips && cache.index.zips[zip];
+  const entry = zip && cache.index && cache.index.zips && cache.index.zips[zip];
   let region = null, charities = [];
+  const anywhereP = loadAnywhere();
   if (entry) {
     const [r, lat, lon] = entry;
     [region, charities] = await Promise.all([cache.regions[r] || getJson(`guide/${r}.json`), getJson(`guide/charities/${zip}.json`)]);
     if (region) { cache.regions[r] = region; region.at = { lat, lon }; }
   }
+  const anywhere = await anywhereP;
   $("#gGrid").removeAttribute("aria-busy");
   if (zip !== G.zip) return; // another ZIP was typed meanwhile
-  if (!region) {
-    G.data = null;
-    $("#gGrid").textContent = "";
-    renderCats([]);
-    $("#gSource").textContent = "";
-    note(`The guide doesn't cover ${zip} yet. It starts with the San Francisco Bay Area; more places soon.`, GUIDE_DEFAULT_ZIP);
-    return;
-  }
-  try { localStorage.setItem(GUIDE_ZIP_KEY, zip); } catch (e) {}
-  const here = region.at;
-  const products = region.products
-    .map((p) => ({ ...p, miles: Math.round(milesBetween(here, p) * 10) / 10 }))
-    .filter((p) => p.miles <= MILES[MILES.length - 1]);
-  G.data = { zip, region: region.region, made: region.made, products, charities: Array.isArray(charities) ? charities : [] };
+  if (zip) { try { localStorage.setItem(GUIDE_ZIP_KEY, zip); } catch (e) {} }
   const sel = $("#gMiles");
-  // First visit: the smallest distance with a dozen or more gifts (outer neighborhoods have fewer shops close by).
-  if (!G.milesChosen) G.miles = MILES.find((m) => products.filter((p) => p.miles <= m + 0.05).length >= 12) || MILES[MILES.length - 1];
-  sel.value = String(G.miles);
-  const day = region.made ? new Date(region.made).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
-  $("#gSource").textContent = `Shops from OpenStreetMap and their own online stores; charities from the IRS list of public charities in ${zip}${day ? `. Updated ${day}` : ""}. Chains left out. No Amazon, ever.`;
+  $(".g-lead").textContent = zip
+    ? "Gifts from independent shops near you, and local groups to give to. Add anything to your wishlist."
+    : "Gifts from independent shops that ship to you. Enter your ZIP code to see shops near you.";
+  let products = [], widened = "";
+  if (region) {
+    const here = region.at;
+    products = region.products
+      .map((p) => ({ ...p, miles: Math.round(milesBetween(here, p) * 10) / 10 }))
+      .filter((p) => p.miles <= MILES[MILES.length - 1]);
+    const within = (m) => products.filter((p) => p.miles <= m + 0.05).length;
+    if (!G.milesChosen || G.anywhere) {
+      // The smallest distance with a dozen gifts; past 10 miles it widens to 25 and says so (Figma "Few shops nearby").
+      G.miles = MILES.filter((m) => m <= NEAR_MAX).find((m) => within(m) >= 12) || MILES[MILES.length - 1];
+      if (G.miles > NEAR_MAX) widened = within(NEAR_MAX)
+        ? `Only a few gifts within ${NEAR_MAX} miles of ${zip}, so we're showing shops up to ${MILES[MILES.length - 1]} miles away.`
+        : `Nothing within ${NEAR_MAX} miles of ${zip}, so we're showing the closest shops (up to ${MILES[MILES.length - 1]} miles away).`;
+      G.anywhere = false;
+    }
+  } else {
+    G.anywhere = true;
+    if (zip) widened = `We don't have shops near ${zip} yet, so here are independent shops that ship anywhere.`;
+  }
+  G.data = { zip, region: region && region.region, made: (region && region.made) || "", products, anywhere, charities: Array.isArray(charities) ? charities : [] };
+  G.widened = widened;
+  sel.value = G.anywhere ? "any" : String(G.miles);
+  const day = G.data.made ? new Date(G.data.made).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
+  $("#gSource").textContent = region
+    ? `Shops from OpenStreetMap and their own online stores; charities from the IRS list of public charities in ${zip}${day ? `. Updated ${day}` : ""}. Chains left out. No Amazon, ever.`
+    : "Independent shops and their own online stores; “ships from” comes from each shop's store settings. Chains left out. No Amazon, ever.";
   renderGuide();
 }
 // Descriptions for one region, fetched once (only needed when a gift is added).
 async function descFor(url) {
-  const r = G.data && G.data.region;
-  if (!r) return null;
-  if (!cache.desc[r]) cache.desc[r] = getJson(`guide/${r}-desc.json`);
-  const d = await cache.desc[r];
-  return (d && d[url]) || null;
+  for (const r of [G.data && G.data.region, "anywhere"].filter(Boolean)) {
+    if (!cache.desc[r]) cache.desc[r] = getJson(`guide/${r}-desc.json`);
+    const d = await cache.desc[r];
+    if (d && d[url]) return d[url];
+  }
+  return null;
 }
 
 function note(text, zipLink = null) {
@@ -278,7 +302,7 @@ function syncFilters() {
 
 // ---------- render ----------
 function shownProducts(ignoreCat = false) {
-  let list = (G.data.products || []).filter((p) => p.miles <= G.miles + 0.05);
+  let list = G.anywhere ? [...(G.data.anywhere || [])] : (G.data.products || []).filter((p) => p.miles <= G.miles + 0.05);
   if (!ignoreCat && G.cat !== "All") list = list.filter((p) => p.category === G.cat);
   if (G.prices.size) {
     const ranges = PRICES.filter((r) => G.prices.has(r.id));
@@ -295,7 +319,11 @@ function shownProducts(ignoreCat = false) {
 // with many products doesn't fill the first rows).
 function mixShops(list) {
   const byShop = new Map();
-  for (const p of [...list].sort((a, b) => a.miles - b.miles || a.shop.localeCompare(b.shop))) {
+  // "Anywhere" has no distance: shops in a shuffled order that changes once a day (fresh, but steady while browsing).
+  const day = new Date().toISOString().slice(0, 10);
+  const shuffle = (name) => { let h = 2166136261; for (const ch of day + name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  const order = (p) => (p.miles != null ? p.miles : shuffle(p.shop));
+  for (const p of [...list].sort((a, b) => order(a) - order(b) || a.shop.localeCompare(b.shop))) {
     if (!byShop.has(p.shop)) byShop.set(p.shop, []);
     byShop.get(p.shop).push(p);
   }
@@ -304,6 +332,8 @@ function mixShops(list) {
   return out;
 }
 
+const allProducts = () => [...((G.data && G.data.products) || []), ...((G.data && G.data.anywhere) || [])];
+
 function renderGuide() {
   if (!G.data) return;
   const grid = $("#gGrid");
@@ -311,18 +341,28 @@ function renderGuide() {
   grid.setAttribute("aria-labelledby", `gTab-${G.tab}`);
   grid.classList.toggle("g-charities", G.tab === "charities");
   if (G.tab === "shopping") {
-    const present = new Set((G.data.products || []).map((p) => p.category));
+    const present = new Set(((G.anywhere ? G.data.anywhere : G.data.products) || []).map((p) => p.category));
     renderCats([...PRODUCT_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !PRODUCT_ORDER.includes(c)).sort()]);
     const list = shownProducts();
     syncFilters();
-    if (!list.length) { note(G.prices.size || G.cat !== "All" ? "No gifts match. Try another category or price." : "No online shops found this close. Try a wider distance."); return; }
-    note("");
+    note(G.widened || "");
     list.forEach((p) => grid.append(productCard(p)));
+    // Thin local results: independent shops that ship anywhere fill the rest (Figma "Few shops nearby").
+    let extra = [];
+    if (!G.anywhere && list.length < 12) {
+      const local = new Set(list.map((p) => p.shop));
+      G.anywhere = true; extra = shownProducts().filter((p) => !local.has(p.shop)).slice(0, 24); G.anywhere = false;
+      if (extra.length) {
+        grid.append(el("h2", { class: "g-section-h", text: "Independent shops that ship to you" }));
+        extra.forEach((p) => grid.append(productCard(p)));
+      }
+    }
+    if (!list.length && !extra.length) note(G.prices.size || G.cat !== "All" ? "No gifts match. Try another category or price." : "No gifts found yet. Try another ZIP code or Anywhere.");
   } else {
     const causes = [...new Set((G.data.charities || []).map((c) => c.cause))].sort();
     renderCats(causes);
     const list = (G.data.charities || []).filter((c) => G.cat === "All" || c.cause === G.cat);
-    if (!list.length) { note("No local groups found for this ZIP yet."); return; }
+    if (!list.length) { note(!G.zip ? "Enter your ZIP code to see local groups to give to." : `No local groups found for ${G.zip} yet.`); return; }
     note("");
     list.forEach((c) => grid.append(charityCard(c)));
   }
@@ -370,7 +410,7 @@ function productCard(p) {
   const name = el("a", { class: "g-name", href: p.url, target: "_blank", rel: "noopener noreferrer", text: p.name, title: p.name });
   const txt = el("div", { class: "g-txt" }, name,
     p.price != null ? el("div", { class: "g-price", text: money(p.price, p.currency) }) : null,
-    el("div", { class: "g-meta", text: `${p.shop} · ${milesText(p.miles)}` }));
+    el("div", { class: "g-meta", text: p.miles != null ? `${p.shop} · ${milesText(p.miles)}` : p.from ? `${p.shop} · Ships from ${p.from}` : p.shop }));
   node.append(media, txt, rowButton(key, p.name, added));
   return node;
 }
@@ -406,7 +446,7 @@ function rowButton(key, name, added, always = false) {
 function redrawCard(key) {
   const old = document.querySelector(`[data-key="${CSS.escape(key)}"]`);
   if (!old) return;
-  const p = G.tab === "shopping" ? (G.data.products || []).find((x) => productKey(x) === key) : null;
+  const p = G.tab === "shopping" ? allProducts().find((x) => productKey(x) === key) : null;
   const c = G.tab === "charities" ? (G.data.charities || []).find((x) => charityKey(x) === key) : null;
   const hadFocus = old.contains(document.activeElement) ? (document.activeElement.classList.contains("g-row-btn") ? ".g-row-btn" : ".g-check, .g-add") : null;
   const fresh = p ? productCard(p) : c ? charityCard(c) : null;
@@ -452,7 +492,7 @@ function itemFor(key) {
   const now = new Date().toISOString();
   const base = { id: crypto.randomUUID(), position: G.minPos - 1, saved_at: now, amazon_blocked: false, owned: false, quantity: 1 };
   if (key.startsWith("p:")) {
-    const p = (G.data.products || []).find((x) => productKey(x) === key);
+    const p = allProducts().find((x) => productKey(x) === key);
     if (!p) return null;
     return { ...base, name: p.name, description: p.description || null, url: p.url, store: hostOf(p.url) || p.shop, image: p.image || null,
       price: p.price, saved_price: p.price, currency: p.price == null ? null : (p.currency || "USD"), price_label: null };

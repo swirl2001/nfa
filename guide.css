@@ -137,7 +137,9 @@
   .g-charity:hover .g-charity-row, .g-charity:focus-within .g-charity-row, .g-charity.added .g-charity-row { opacity: 1; pointer-events: auto; }
 }
 
-.g-note:not([hidden]) { display: block; padding: 8px 0 24px; color: var(--muted); }
+/* Notes sit under the ZIP / distance row (Sean, Dec 4), small and grey; categories stay right above the grid */
+.g-note:not([hidden]) { display: block; margin: 10px 0 0; padding: 0; min-height: 0; color: var(--muted); font-size: 13.5px; }
+.g-section-h { grid-column: 1 / -1; margin: 18px 0 -6px; font-size: 20px; font-weight: 700; color: var(--ink); }
 .g-source { margin: 32px 0 0; color: var(--muted); font-size: 12.5px; max-width: var(--text-max); }
 
 /* ---- Signed out: "Start your wishlist" card ---- */
