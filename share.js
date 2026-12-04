@@ -196,6 +196,34 @@ function setState(msg, empty = false) {
   s.classList.toggle("empty", empty);
   s.hidden = !msg;
 }
+// Wrong or old list link (Dec 3; Figma "Sign-in fixes (Dec 3)" 1–2): a card with a way out instead of a
+// dead-end sentence. Signed in → Open my wishlist (your list, or Start your wishlist if you have none).
+// Signed out → Sign in (the Start your wishlist page: sign in, then your list).
+function showNotFound() {
+  setState("");
+  document.title = "List not found · NFA Wishlist";
+  const signedIn = !!NFAAuth.user();
+  const home = el("a", { class: signedIn ? "text-link" : "btn-save", href: "./", text: "Go to the home page" });
+  const body = [el("p", { class: "gate-body", text: "The link may be mistyped, or the list was deleted. Check the link with whoever sent it." })];
+  let actions;
+  if (signedIn) {
+    const mine = el("button", { type: "button", class: "btn-save", text: "Open my wishlist" });
+    mine.onclick = async () => {
+      mine.disabled = true;
+      const m = await rpc("my_list_link", {}).catch(() => null);
+      location.assign(m && m.slug ? `${location.pathname}?list=${encodeURIComponent(m.slug)}` : `${location.pathname}?start`);
+    };
+    actions = [home, mine];
+  } else {
+    body.push(el("p", { class: "gate-body", text: "Looking for your own wishlist? Sign in to open it." }));
+    actions = [el("a", { class: "text-link", href: "./?start", text: "Sign in" }), home];
+  }
+  const card = el("section", { id: "notFound", class: "gate not-found", "aria-labelledby": "notFoundTitle" },
+    el("h1", { id: "notFoundTitle", class: "gate-title", text: "We can't find that list" }),
+    ...body,
+    el("div", { class: "form-actions gate-actions" }, ...actions));
+  $("#state").after(card);
+}
 function showEmptyList() {
   if (!isEdit) { setState("Nothing on this list yet.", true); return; }
   // Owner (Nov 28, Figma S2·2): a card with "Add a gift", so a list started on a phone has a clear next step.
@@ -236,9 +264,8 @@ async function load() {
     ]);
   } catch (e) { setState("Couldn't load this list. Check your connection and refresh."); return; }
   if (!data) {
-    setState(isEdit || preview
-      ? "This edit link doesn't work anymore. Open your list again from the NFA Wishlist extension (⋯ → Open wishlist)."
-      : "This list doesn't exist anymore, or the link is wrong.");
+    if (isEdit || preview) setState("This edit link doesn't work anymore. Open your list again from the NFA Wishlist extension (⋯ → Open wishlist).");
+    else showNotFound();
     return;
   }
   if (isEdit || preview) rememberMyList(slug); // this browser now knows the list is yours
@@ -475,6 +502,7 @@ function renderHeader(owner) {
   $("#shareBtn").hidden = !isEdit;
   $("#listMenuBtn").hidden = !isEdit;
   $("#shareGate").hidden = !(isEdit && !ownerSignedIn);
+  if (isEdit && !ownerSignedIn && NFAAuth.user()) otherAccountGate();
   $("#ownerGate").hidden = !(owner && !isEdit); // signed-out owner on the friends link
   // The tips line can be dismissed for good in this browser (Sean, Nov 26): friends and family's
   // "Tap Mark as gifted…" and the signed-in owner's "This is your list…". Never the private edit link
@@ -970,6 +998,20 @@ function spotlight(card, scrim, focusEl) {
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   return off;
 }
+// Owner page of an extension list nobody signed in to yet, while the website is signed in as another account
+// (Dec 3, Sean's wife; Figma "Sign-in fixes (Dec 3)" 3): say what's true and offer to combine them. The button is
+// the usual "sign in in the extension"; the extension then asks which list to keep (its merge card).
+let otherAccount = false;
+function otherAccountGate() {
+  if (otherAccount) return;
+  otherAccount = true;
+  $("#shareGate").classList.add("other-account");
+  const u = NFAAuth.user() || {};
+  $("#gateTitle").textContent = "This list is saved in the NFA extension";
+  $("#shareGate .gate-body").textContent = `You're signed in on the website as ${u.email || "another account"}, and that account has a different list. Combine them in the extension so you have one list and one share link.`;
+  $("#gateEmail").textContent = "Not now";
+  $("#gateSignIn").textContent = "Combine them in the extension";
+}
 let gateSpotOff = null;
 function pulseGate() { gateSpotOff = spotlight($("#shareGate"), $("#gateScrim"), $("#gateSignIn")); }
 const SHARE_AFTER = "nfa-share-after-signin"; // sessionStorage: slug to share once the reload shows it signed in
@@ -999,7 +1041,7 @@ $("#gateSignIn").onclick = async () => {
     }
     location.reload();
   } else if (res && res.status === "merge") {
-    toast("Almost done: open the NFA Wishlist extension to finish signing in.");
+    toast("Your Google account already has a list. Click the NFA Wishlist icon in your Chrome toolbar to choose which to keep.", null, { sticky: true });
   } else if (res && res.status === "error") {
     toast(/cancel/i.test(res.message || "") ? "Sign-in cancelled." : "Sign-in didn't work. Try again.");
   } else {
@@ -1009,10 +1051,11 @@ $("#gateSignIn").onclick = async () => {
 // Owner page: "Sign in with email" also signs in in the extension (the email is added to the same
 // list and share link), through the same dialog.
 $("#gateEmail").onclick = () => {
+  if (otherAccount) { if (gateSpotOff) { gateSpotOff(); gateSpotOff = null; } $("#shareGate").hidden = true; return; } // "Not now"
   const fromShare = $("#shareGate").classList.contains("spot");
   if (gateSpotOff) { gateSpotOff(); gateSpotOff = null; }
   openEmail({ via: "ext", after: (status) => {
-    if (status === "merge") { toast("Almost done: open the NFA Wishlist extension to finish signing in."); return; }
+    if (status === "merge") { toast("That email already has a list. Click the NFA Wishlist icon in your Chrome toolbar to choose which to keep.", null, { sticky: true }); return; }
     if (fromShare) { try { sessionStorage.setItem(SHARE_AFTER, slug); } catch (e) {} }
     location.reload();
   } });

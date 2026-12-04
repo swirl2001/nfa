@@ -778,6 +778,10 @@ a.btn-save { text-decoration: none; }
 .code-links .text-link { font-size: 13px; color: var(--muted); }
 .email-actions { margin-top: 8px; gap: 24px; }
 #shareGate .gate-actions { justify-content: space-between; }
+#shareGate.other-account .gate-actions { justify-content: flex-end; } /* Not now · Combine them in the extension (Save/Cancel standard; Dec 3) */
+/* Wrong or old list link (Dec 3) */
+.not-found .gate-title { margin-top: 0; }
+.not-found .gate-body + .gate-body { margin-top: 12px; }
 :root { --error: #c5221f; }
 @media (prefers-color-scheme: dark) { :root { --error: #f28b82; } }
 .ship-signin { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-top: 4px; }
