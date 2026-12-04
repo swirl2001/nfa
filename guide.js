@@ -83,7 +83,7 @@ function buildGuide(box) {
   zipIn.addEventListener("change", zipChanged);
   zipIn.addEventListener("input", () => { zipIn.value = zipIn.value.replace(/\D/g, "").slice(0, 5); if (zipIn.value.length === 5) zipChanged(); });
   const dist = el("select", { id: "gMiles", class: "g-select", "aria-label": "Distance" });
-  dist.onchange = () => { G.miles = Number(dist.value); renderGuide(); };
+  dist.onchange = () => { G.miles = Number(dist.value); G.milesChosen = true; renderGuide(); };
   const distWrap = el("div", { class: "g-select-wrap" }, dist);
   const tabs = el("div", { class: "g-tabs", role: "tablist", "aria-label": "Gift guide" });
   for (const [id, label] of [["shopping", "Shopping"], ["charities", "Charities"]]) {
@@ -138,40 +138,63 @@ function zipChanged() {
   if (!/^\d{5}$/.test(z)) { note("Enter a 5-digit ZIP code."); return; }
   if (z !== G.zip) loadZip(z);
 }
+// Data (Dec 4): guide/index.json maps every covered ZIP to [region, lat, lon]; guide/<region>.json has every product
+// in the region with its shop's map point, so distances are worked out here for any of the distance options;
+// guide/charities/<zip>.json has the ZIP's local groups; guide/<region>-desc.json (descriptions) loads on the first add.
+const MILES = [0.5, 1, 2, 5, 10];
+const cache = { index: null, regions: {}, desc: {} };
+const getJson = (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+function milesBetween(a, b) {
+  const R = 3958.8, r = (d) => (d * Math.PI) / 180;
+  const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
 async function loadZip(zip) {
   G.zip = zip;
   saveUrl();
   note("");
   $("#gGrid").textContent = "";
   $("#gGrid").setAttribute("aria-busy", "true");
-  let data = null;
-  try {
-    const res = await fetch(`guide/${zip}.json`, { cache: "no-cache" });
-    if (res.ok) data = await res.json();
-  } catch (e) {}
+  cache.index = cache.index || await getJson("guide/index.json");
+  const entry = cache.index && cache.index.zips && cache.index.zips[zip];
+  let region = null, charities = [];
+  if (entry) {
+    const [r, lat, lon] = entry;
+    [region, charities] = await Promise.all([cache.regions[r] || getJson(`guide/${r}.json`), getJson(`guide/charities/${zip}.json`)]);
+    if (region) { cache.regions[r] = region; region.at = { lat, lon }; }
+  }
   $("#gGrid").removeAttribute("aria-busy");
   if (zip !== G.zip) return; // another ZIP was typed meanwhile
-  if (!data) {
+  if (!region) {
     G.data = null;
     renderCats([]);
     $("#gSource").textContent = "";
-    const known = await fetch("guide/index.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null);
-    const zips = (known && known.zips) || [GUIDE_DEFAULT_ZIP];
-    note(`The guide doesn't cover ${zip} yet. It starts in San Francisco (${zips.join(", ")}); more neighborhoods soon.`, zips[0]);
+    note(`The guide doesn't cover ${zip} yet. It starts with the San Francisco Bay Area; more places soon.`, GUIDE_DEFAULT_ZIP);
     return;
   }
   try { localStorage.setItem(GUIDE_ZIP_KEY, zip); } catch (e) {}
-  G.data = data;
+  const here = region.at;
+  const products = region.products
+    .map((p) => ({ ...p, miles: Math.round(milesBetween(here, p) * 10) / 10 }))
+    .filter((p) => p.miles <= MILES[MILES.length - 1]);
+  G.data = { zip, region: region.region, made: region.made, products, charities: Array.isArray(charities) ? charities : [] };
   const sel = $("#gMiles");
   sel.textContent = "";
-  const max = data.radiusMiles || 1;
-  const opts = [0.5, 1, 2, 5].filter((m) => m <= Math.max(1, Math.ceil(max)));
-  for (const m of opts) sel.append(el("option", { value: String(m), text: `Within ${m === 0.5 ? "½" : m} mile${m > 1 ? "s" : ""}` }));
-  G.miles = opts.includes(G.miles) ? G.miles : opts[opts.length - 1];
+  for (const m of MILES) sel.append(el("option", { value: String(m), text: `Within ${m === 0.5 ? "½" : m} mile${m > 1 ? "s" : ""}` }));
+  // First visit: the smallest distance with a dozen or more gifts (outer neighborhoods have fewer shops close by).
+  if (!G.milesChosen) G.miles = MILES.find((m) => products.filter((p) => p.miles <= m + 0.05).length >= 12) || MILES[MILES.length - 1];
   sel.value = String(G.miles);
-  const day = data.made ? new Date(data.made).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
-  $("#gSource").textContent = `Shops from OpenStreetMap and their own online stores; charities from the IRS list of public charities in ${data.zip}${day ? `. Updated ${day}` : ""}. Chains left out. No Amazon, ever.`;
+  const day = region.made ? new Date(region.made).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
+  $("#gSource").textContent = `Shops from OpenStreetMap and their own online stores; charities from the IRS list of public charities in ${zip}${day ? `. Updated ${day}` : ""}. Chains left out. No Amazon, ever.`;
   renderGuide();
+}
+// Descriptions for one region, fetched once (only needed when a gift is added).
+async function descFor(url) {
+  const r = G.data && G.data.region;
+  if (!r) return null;
+  if (!cache.desc[r]) cache.desc[r] = getJson(`guide/${r}-desc.json`);
+  const d = await cache.desc[r];
+  return (d && d[url]) || null;
 }
 
 function note(text, zipLink = null) {
@@ -420,7 +443,8 @@ function itemFor(key) {
   }
   const c = (G.data.charities || []).find((x) => charityKey(x) === key);
   if (!c) return null;
-  return { ...base, name: `Donation to ${c.name}`, description: `A gift in my name to ${c.name} (${c.cause.toLowerCase()}), a local group in ${G.data.place || "my neighborhood"}.`,
+  const city = (c.address || "").split(",").pop().trim();
+  return { ...base, name: `Donation to ${c.name}`, description: `A gift in my name to ${c.name} (${c.cause.toLowerCase()}), a local group${city ? ` in ${city}` : ""}.`,
     url: c.link, store: hostOf(c.link), image: null, price: null, saved_price: null, currency: null, price_label: "Any amount" };
 }
 
@@ -431,6 +455,7 @@ async function addToList(key) {
   if (!item) return;
   G.busy.add(key);
   try {
+    if (key.startsWith("p:") && !item.description) item.description = await descFor(item.url); // shop's text, plain
     const mine = await ensureList();
     const ok = await rpc("owner_restore_item", { p_slug: mine.slug, p_token: mine.token, p_item: item });
     if (!ok) throw new Error("not saved");
