@@ -447,7 +447,7 @@ function productCard(p) {
   const a = el("a", { class: "media-link", href: p.url, target: "_blank", rel: "noopener noreferrer", title: `Open on ${p.shop}`, "aria-label": `${p.name} at ${p.shop} (opens in a new tab)` });
   const img = el("img", { class: "img", alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
   media.classList.add("loading"); // grey pulse until the photo arrives, then it fades in (same as wishlist cards)
-  img.onload = () => media.classList.remove("loading");
+  img.onload = () => { fitPhoto(img); media.classList.remove("loading"); }; // tile takes the photo's shape, like wishlist cards (share.js)
   img.onerror = () => { if (img.src !== p.image) { img.src = p.image; return; } media.classList.remove("loading"); img.remove(); a.append(el("span", { class: "noimg" }, el("span", { class: "noimg-store", text: p.shop }))); };
   img.src = gridImage(p.image);
   a.append(img);
