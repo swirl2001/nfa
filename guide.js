@@ -183,12 +183,49 @@ function showGuideSkeleton() {
   const grid = $("#gGrid");
   grid.textContent = "";
   grid.classList.toggle("g-charities", G.tab === "charities");
+  stopPager();
+  for (let n = 0; n < 8; n++) grid.append(skCard());
+}
+function skCard() {
   const bar = (cls) => el("div", { class: `sk ${cls}` });
-  for (let n = 0; n < 8; n++) {
-    grid.append(G.tab === "charities"
-      ? el("div", { class: "g-charity g-sk", "aria-hidden": "true" }, bar("sk-name"), bar("sk-desc"), bar("sk-g-btn"))
-      : el("div", { class: "sk-card", "aria-hidden": "true" }, bar("sk-media"), bar("sk-name"), bar("sk-price"), bar("sk-desc")));
-  }
+  return G.tab === "charities"
+    ? el("div", { class: "g-charity g-sk", "aria-hidden": "true" }, bar("sk-name"), bar("sk-desc"), bar("sk-g-btn"))
+    : el("div", { class: "sk-card", "aria-hidden": "true" }, bar("sk-media"), bar("sk-name"), bar("sk-price"), bar("sk-desc"));
+}
+
+// Phones froze with every gift on the page at once (Anywhere = ~4,800 cards, each pulsing while its photo
+// loaded). Cards now come 36 at a time: skeleton cards sit at the end, and the next batch is added well before
+// you scroll to them (1,200px ahead), so scrolling never stops.
+const PAGE = 36;
+function stopPager() { if (G.pager) { G.pager.disconnect(); G.pager = null; } }
+function pagedCards(grid, list, make) {
+  stopPager();
+  let i = 0;
+  const sks = [];
+  const more = () => {
+    const frag = document.createDocumentFragment();
+    list.slice(i, i + PAGE).forEach((x) => frag.append(make(x)));
+    i += PAGE;
+    if (sks.length) sks[0].before(frag); else grid.append(frag);
+    if (i >= list.length) { sks.forEach((n) => n.remove()); stopPager(); return; }
+    if (!sks.length) { for (let n = 0; n < 4; n++) sks.push(skCard()); grid.append(...sks); }
+    G.pager.unobserve(sks[0]); G.pager.observe(sks[0]); // re-check: on a tall screen it may still be in view
+  };
+  G.pager = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { rootMargin: "1200px 0px" });
+  const pager = G.pager;
+  more();
+  if (G.pager !== pager) pager.disconnect();
+}
+
+// Smaller photos for the grid (most are Shopify, about 4× lighter at 600px). The full photo is kept for wishlists.
+function gridImage(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === "cdn.shopify.com" || u.pathname.includes("/cdn/shop/")) u.searchParams.set("width", "600");
+    else if (u.hostname.endsWith("squarespace-cdn.com")) u.searchParams.set("format", "750w");
+    else return url;
+    return u.toString();
+  } catch (e) { return url; }
 }
 async function loadZip(zip) {
   G.zip = zip;
@@ -354,6 +391,7 @@ const allProducts = () => [...((G.data && G.data.products) || []), ...((G.data &
 function renderGuide() {
   if (!G.data) return;
   const grid = $("#gGrid");
+  stopPager();
   grid.textContent = "";
   grid.setAttribute("aria-labelledby", `gTab-${G.tab}`);
   grid.classList.toggle("g-charities", G.tab === "charities");
@@ -363,7 +401,7 @@ function renderGuide() {
     const list = shownProducts();
     syncFilters();
     note(G.widened || "");
-    list.forEach((p) => grid.append(productCard(p)));
+    pagedCards(grid, list, productCard);
     // Thin local results: independent shops that ship anywhere fill the rest (Figma "Few shops nearby").
     let extra = [];
     if (!G.anywhere && list.length < 12) {
@@ -381,7 +419,7 @@ function renderGuide() {
     const list = (G.data.charities || []).filter((c) => G.cat === "All" || c.cause === G.cat);
     if (!list.length) { note(!G.zip ? "Enter your ZIP code to see local groups to give to." : `No local groups found for ${G.zip} yet.`); return; }
     note("");
-    list.forEach((c) => grid.append(charityCard(c)));
+    pagedCards(grid, list, charityCard);
   }
 }
 
@@ -410,8 +448,8 @@ function productCard(p) {
   const img = el("img", { class: "img", alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
   media.classList.add("loading"); // grey pulse until the photo arrives, then it fades in (same as wishlist cards)
   img.onload = () => media.classList.remove("loading");
-  img.onerror = () => { media.classList.remove("loading"); img.remove(); a.append(el("span", { class: "noimg" }, el("span", { class: "noimg-store", text: p.shop }))); };
-  img.src = p.image;
+  img.onerror = () => { if (img.src !== p.image) { img.src = p.image; return; } media.classList.remove("loading"); img.remove(); a.append(el("span", { class: "noimg" }, el("span", { class: "noimg-store", text: p.shop }))); };
+  img.src = gridImage(p.image);
   a.append(img);
   const ov = el("div", { class: "overlay" }, el("div", { class: "ov-bottom" }, el("span", { class: "ov-store", text: `${p.shop} ↗` })));
   media.append(a, ov);
