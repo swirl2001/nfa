@@ -2,11 +2,18 @@
 // The parent posts {type: "nfa-captcha-get", id}; this page answers {type: "nfa-captcha-token", id, token}.
 // If Cloudflare wants a click, it says {type: "nfa-captcha-interactive"} so the parent can show the frame.
 // Only our own site and extension builds may ask (NFA_CONFIG.extensionIds).
+// Phone apps (Dec 6): the app opens this page in a hidden web view that has a "nfaCaptcha" handler
+// (iPhone: window.webkit.messageHandlers.nfaCaptcha; Android: a JavaScript interface named nfaCaptcha).
+// The page then asks for a token right away and sends the same messages to the app. One token per load.
 (() => {
+  const ios = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nfaCaptcha;
+  const android = !ios && window.nfaCaptcha && typeof window.nfaCaptcha.postMessage === "function" ? window.nfaCaptcha : null;
+  const toApp = (msg) => { try { if (ios) ios.postMessage(msg); else if (android) android.postMessage(JSON.stringify(msg)); } catch (e) {} };
   const allowed = new Set(["https://nfawishlist.com", "https://www.nfawishlist.com", location.origin,
     ...((NFA_CONFIG.extensionIds || []).map((id) => `chrome-extension://${id}`))]);
   let widget = null, ready = false, waiting = [], parentOrigin = null;
-  const post = (msg) => { if (parentOrigin) window.parent.postMessage(msg, parentOrigin); };
+  const post = (msg) => { if (parentOrigin) window.parent.postMessage(msg, parentOrigin); toApp(msg); };
+  if (ios || android) waiting.push("app");
 
   function run() {
     if (!ready || !waiting.length) return;
