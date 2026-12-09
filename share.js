@@ -30,6 +30,10 @@ function readParams() {
   viewOnlyOwner = params.get("view") === "me";
 }
 readParams();
+// Footer "Report a problem" on a list page carries the friends link (never the edit code) (Dec 8).
+if (slug && /^[A-Za-z0-9_-]+$/.test(slug) && document.getElementById("footReport")) {
+  document.getElementById("footReport").href = "report?url=" + encodeURIComponent(`${location.origin}/?list=${slug}`);
+}
 let items = [];          // current items (owner: with position)
 let listTitle = "";
 
