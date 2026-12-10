@@ -500,7 +500,7 @@ function renderHeader(owner) {
     : signedInOwner
     ? "This is your list. Edit it here, and use the share button to copy the link for friends and family. What's been gifted stays hidden unless you peek (⋯ → Preview & manage)."
     : isEdit
-    ? "This is your private edit link. Don't share it. Use the share button to send friends and family their own link. What's been gifted stays hidden unless you peek (⋯ → Preview & manage)."
+    ? "Private edit link: don't share it. Use the share button for friends and family." // short (Sean, Dec 9)
     : owner
       ? "Don't spoil the surprise! This is your list, so what friends and family buy stays hidden from you."
       : "Tap “Mark as gifted” when you get something, so nobody doubles up. The list owner won't see it unless they peek.";
