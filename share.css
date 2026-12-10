@@ -373,6 +373,9 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .owner-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .owner-row > .ship, .owner-row > .details-form { flex: 1; min-width: 0; }
 .owner-row:not(:has(> :not([hidden]))) { display: none; }
+/* Dec 9: the full note + address form sits on its own line with + Add item under it (never hidden) */
+.owner-row:has(> .details-form:not([hidden]):not(.addr-only)) { flex-direction: column; align-items: stretch; }
+.owner-row:has(> .details-form:not([hidden]):not(.addr-only)) > .add-item-btn { order: 2; align-self: flex-start; }
 .details-form:not(.addr-only) { max-width: var(--text-max); } /* the full note + address form keeps a readable width */
 .add-item-btn {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px;
@@ -387,8 +390,22 @@ button { font: inherit; cursor: pointer; color: inherit; }
 @media (max-width: 480px) {
   /* Phones: with no address yet, Add item fills the row; while editing the address, the editor gets the whole row */
   .owner-row:not(:has(> .ship:not([hidden]))):not(:has(> .details-form:not([hidden]))) > .add-item-btn { flex: 1; }
-  .owner-row:has(> .details-form:not([hidden])) > .add-item-btn { display: none; }
+  .owner-row:has(> .details-form.addr-only:not([hidden])) > .add-item-btn { display: none; }
+  .owner-row:has(> .details-form:not([hidden]):not(.addr-only)) > .add-item-btn { align-self: stretch; }
 }
+/* Owner, no note yet (Dec 9): soft grey box, tap to open the note + address form; ✕ hides it */
+.note-prompt {
+  display: flex; align-items: flex-start; gap: 6px; max-width: var(--text-max);
+  padding: 4px 8px 4px 4px; border-radius: 12px; background: var(--noimg-bg);
+}
+.note-prompt[hidden] { display: none; }
+.note-prompt-open {
+  flex: 1; min-width: 0; padding: 10px 10px; border: 0; border-radius: 8px; background: none; text-align: left;
+  font: inherit; font-size: 15px; line-height: 1.45; color: var(--muted); cursor: pointer;
+}
+.note-prompt-open:hover { color: var(--ink); }
+.note-prompt-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.note-prompt .note-remove { margin-top: 6px; }
 .note-text { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .ship { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
 .ship-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; min-height: 48px; }

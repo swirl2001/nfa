@@ -249,7 +249,8 @@ function showEmptyList() {
   setState("");
   const add = el("button", { type: "button", class: "btn-save", text: "Add a gift" });
   add.onclick = () => openNewItem();
-  $("#state").after(el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
+  // Under the note box (Dec 9), above the tips.
+  $("#details").after(el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
     el("h2", { id: "emptyOwnerTitle", text: "Your list is empty" }),
     el("p", { text: chromeComputer()
       ? "Add your first gift: paste a link from any shop, or add your own. With the NFA extension, you can also right-click a product photo on any shop."
@@ -304,7 +305,6 @@ async function load() {
   }
   render(owner);
   if (preview) setupPreview();
-  justStarted = params.get("new") === "1"; // started on the website just now: "Add a gift" comes first
   loadDetails(); // note + shipping address (each optional)
   resumePendingMark();
   resumeShareAfterSignIn();
@@ -330,7 +330,6 @@ function showStart() {
   if (NFAAuth.user()) goStart();
 }
 let starting = false;
-let justStarted = false;
 async function goStart() {
   if (starting) return;
   starting = true;
@@ -534,6 +533,7 @@ function render(owner) {
   const grid = $("#items");
   grid.textContent = "";
   const list = isEdit ? [...items].sort(byPosition) : items;
+  renderDetails(); // + Add item only shows once the list has items
   if (!list.length) { showEmptyList(); return; }
   setState("");
   const tpl = $("#itemTpl");
@@ -804,7 +804,7 @@ async function removeItem(it, node) {
     const row = await ownerRpc("owner_delete_item", { p_item_id: it.id });
     items = items.filter((x) => x.id !== it.id);
     node.remove();
-    if (!items.length) showEmptyList();
+    if (!items.length) { showEmptyList(); renderDetails(); }
     if (row) toast("Item removed", async () => {
       try {
         await ownerRpc("owner_restore_item", { p_item: row });
@@ -1108,10 +1108,8 @@ $("#shareBtn").onclick = async () => {
 };
 $("#listMenuBtn").onclick = (e) => {
   e.stopPropagation();
-  // Nov 29 (Figma "Add item button"): Add item first, then list settings, then exports.
+  // Dec 9: no Add item here any more; the + Add item button beside the address does it (Sean). Settings, then exports.
   openMenu($("#listMenuBtn"), [
-    { icon: "plus", label: "Add item", run: openNewItem },
-    { sep: true },
     { icon: "edit", label: "Rename wishlist", run: openRename },
     { icon: "note", label: "Add note / address", run: openDetails },
     { icon: "eye", label: "Preview & manage", run: () => location.assign(previewUrl(true)) },
@@ -1758,18 +1756,21 @@ async function loadDetails() {
   try { details = isEdit ? await ownerRpc("owner_details", {}) : await rpc("list_details", { p_slug: slug }, preview); }
   catch (e) { details = null; } // not set up on the server yet: simply no note or address
   renderDetails();
-  // Owner's first visit to this list with nothing filled in: open the note / address form (Sean, Nov 22).
-  const d = details || {};
-  if (isEdit && details && !d.note && !d.address && !d.recipient_name && !justStarted) {
-    let seen = false;
-    try { seen = localStorage.getItem(firstVisitKey()) === "1"; localStorage.setItem(firstVisitKey(), "1"); } catch (e) { seen = true; }
-    if (!seen) openDetails({ focus: false });
-  }
+  // Dec 9 (Sean): no more auto-opening the note / address form on the first visit (it hid + Add item).
+  // A new list shows the soft "Write a note…" box instead (#notePrompt, see renderDetails).
 }
 
 // ---------- owner: the note under the title (Nov 26) ----------
 // Clicking it opens the note + address form (Save / Cancel). No note: nothing shows (the form opens on first visit).
-const firstVisitKey = () => `nfa-details-opened:${slug}`;
+const notePromptKey = () => `nfa-note-prompt-hidden:${slug}`;
+const notePromptHidden = () => { try { return localStorage.getItem(notePromptKey()) === "1"; } catch (e) { return false; } };
+$("#notePromptOpen").onclick = () => openDetails();
+$("#notePromptHide").onclick = () => {
+  try { localStorage.setItem(notePromptKey(), "1"); } catch (e) {}
+  renderDetails();
+  toast("Hidden. Add a note any time from ⋯ → Add note / address.");
+  $("#listMenuBtn").focus();
+};
 let noteWired = false;
 function wireNoteEdit() {
   // Click the note → the full note + address form opens (Save / Cancel), instead of editing in place
@@ -1852,9 +1853,12 @@ function renderDetails() {
     setShipOpen(!isEdit && (reopen || isShipOpen())); // closed by default; stays as the viewer left it (owner: always closed, it opens the editor)
     if (isEdit) $("#shipChev").setAttribute("aria-label", "Edit shipping address");
   }
-  // Owner (not the preview): + Add item beside the address (I7). Hidden while the full note + address form is open.
-  $("#addItemBtn").hidden = !isEdit || (editing && !addrOnly);
-  $("#details").hidden = $("#noteRow").hidden && ship.hidden && !editing && $("#addItemBtn").hidden;
+  // Owner, no note yet: the soft "Write a note…" box (Dec 9), unless ✕'d for this list in this browser.
+  $("#notePrompt").hidden = !ownerNote || !!note || editing || notePromptHidden();
+  // Owner (not the preview): + Add item beside the address (I7). Dec 9: it stays visible under the full note +
+  // address form too. An empty list has none: the dashed "Your list is empty" card has its own Add a gift.
+  $("#addItemBtn").hidden = !isEdit || !items.length;
+  $("#details").hidden = $("#noteRow").hidden && $("#notePrompt").hidden && ship.hidden && !editing && $("#addItemBtn").hidden;
 }
 const isShipOpen = () => $("#shipToggle").getAttribute("aria-expanded") === "true";
 function setShipOpen(open) {
