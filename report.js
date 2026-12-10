@@ -77,7 +77,7 @@
     if (body.reason === "other" && !body.details) return showError("Tell us a little about the problem.", details);
     if (body.email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(body.email)) return showError("Check your email address, or leave it empty.", email);
     send.disabled = true; send.textContent = "Sending…";
-    try { body.captcha = window.NFACaptcha ? await NFACaptcha.get() : null; } catch (x) { body.captcha = null; }
+    try { body.captcha = typeof NFACaptcha !== "undefined" ? await NFACaptcha.get() : null; } catch (x) { body.captcha = null; }
     let r = { status: 0 };
     try { const res = await fetch("api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); r = { status: res.status, ...(await res.json().catch(() => ({}))) }; } catch (x) { /* offline */ }
     send.disabled = false; send.textContent = "Send report";
