@@ -36,7 +36,7 @@
   if (feedback) {
     document.title = "Send feedback · NFA Wishlist";
     $(".report-title").textContent = "Send feedback";
-    const lead = $(".report-lead"); lead.textContent = "Ideas, kind words, or something that bugs you. We read everything.";
+    const lead = $(".report-lead"); lead.textContent = "Ideas, kind words, or something that bugs you.";
   } else {
     // A way in for good news too, without crowding the report reasons.
     const f = new URLSearchParams({ type: "feedback" }); if (source !== "web") f.set("from", source);
