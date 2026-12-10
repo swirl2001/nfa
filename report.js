@@ -29,8 +29,23 @@
     try { const u = new URL(raw); if (!/^https?:$/.test(u.protocol)) return ""; u.searchParams.delete("edit"); return u.toString(); } catch (e) { return ""; }
   }
 
+  // Errors (Dec 10, Sean: "make the error more obvious"): red, with an icon. About one field → right under that
+  // field, which gets a red outline, scrolls into view and takes focus. Anything else → a red box above the buttons.
+  // Changing anything clears it, so an old message never sits next to a fixed field.
   const err = el("p", { class: "report-error", role: "alert", hidden: true });
-  const showError = (msg, focus) => { err.textContent = msg; err.hidden = !msg; if (focus) focus.focus(); };
+  let errHome = null, badField = null;
+  const showError = (msg, field) => {
+    if (badField) { badField.removeAttribute("aria-invalid"); badField = null; }
+    err.textContent = msg; err.hidden = !msg;
+    if (!msg) return;
+    const group = field && field.closest(".report-field");
+    err.classList.toggle("box", !group);
+    if (group) group.append(err); else errHome.before(err);
+    if (field) { badField = field.type === "radio" ? radios : field; badField.setAttribute("aria-invalid", "true"); }
+    const target = group || err;
+    target.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (field) field.focus({ preventScroll: true });
+  };
 
   const radios = el("div", { class: "report-reasons", role: "radiogroup", "aria-labelledby": "rReasonLabel" },
     ...REASONS.map(([value, label, sub]) => el("label", { class: "report-reason" },
@@ -39,6 +54,7 @@
   const url = el("input", { id: "rUrl", type: "url", inputmode: "url", autocomplete: "off", maxlength: "600", placeholder: "https://nfawishlist.com/?list=…", value: startUrl() });
   const details = el("textarea", { id: "rDetails", rows: "4", maxlength: "2000", placeholder: "Which item, and what's wrong?" });
   const email = el("input", { id: "rEmail", type: "email", autocomplete: "email", maxlength: "254", placeholder: "you@example.com" });
+  const detailsLabel = el("label", { for: "rDetails", text: "Details (optional)" }); // "Something else" needs them
   const send = el("button", { type: "submit", class: "btn-save", text: "Send report" });
   const cancel = el("a", { class: "text-link", href: "./", text: "Cancel" });
   cancel.addEventListener("click", (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } });
@@ -47,14 +63,16 @@
     el("fieldset", { class: "report-field" }, el("legend", { id: "rReasonLabel", text: "What's wrong?" }), radios),
     el("div", { class: "report-field" }, el("label", { for: "rUrl", text: "Link (optional)" }), url,
       el("p", { class: "report-hint", text: "The wishlist or item page. If you came from a wishlist, it's filled in." })),
-    el("div", { class: "report-field" }, el("label", { for: "rDetails", text: "Details (optional)" }), details),
+    el("div", { class: "report-field" }, detailsLabel, details),
     el("div", { class: "report-field" }, el("label", { for: "rEmail", text: "Your email (optional)" }), email,
       el("p", { class: "report-hint", text: "Only if you'd like a reply. We never share it." })),
-    err,
-    el("p", { class: "report-hint", text: "" }, "Copyright owners: see ", el("a", { class: "text-link inline", href: "copyright", text: "how to send a copyright notice" }), "."),
+    errHome = el("p", { class: "report-hint", text: "" }, "Copyright owners: see ", el("a", { class: "text-link inline", href: "copyright", text: "how to send a copyright notice" }), "."),
     el("div", { class: "form-actions report-actions" }, cancel, send));
   main.append(el("section", { class: "report-card" }, form));
 
+  const clear = () => { if (!err.hidden) showError(""); };
+  form.addEventListener("input", clear);
+  form.addEventListener("change", () => { clear(); detailsLabel.textContent = chosen() === "other" ? "Details" : "Details (optional)"; });
   const chosen = () => { const r = form.querySelector("input[name=reason]:checked"); return r ? r.value : ""; };
   function mailto(body) {
     const label = (REASONS.find((r) => r[0] === body.reason) || [, "Report"])[1];
