@@ -60,16 +60,21 @@ async function sendEmail(env, to, subject, lines) {
 }
 
 async function captchaOk(env, token, ip) {
-  if (!token) return false;
+  if (!token) return "no token";
   const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
     method: "POST", body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: ip || "" }),
   }).catch(() => null);
-  return !!(r && r.ok && (await r.json()).success);
+  if (!r) return "no answer";
+  const out = await r.json().catch(() => ({}));
+  return out.success ? true : (out["error-codes"] || []).join(",") || `http ${r.status}`; // Cloudflare's reason (no secrets in it)
 }
+// Secrets pasted into Cloudflare's box can carry a stray space or newline (Dec 10: the bot check kept failing).
+const trimEnv = (env) => Object.fromEntries(Object.entries(env || {}).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
 
 const parseRef = (ref) => { const [id, token] = String(ref || "").split("."); return UUID.test(id || "") && /^[0-9a-f]{48}$/.test(token || "") ? { id, token } : null; };
 
 export async function handle(body, env, ip) {
+  env = trimEnv(env);
   if (!env.SUPABASE_SERVICE_KEY || !env.RESEND_API_KEY || !env.TURNSTILE_SECRET || !env.ADMIN_EMAIL) return json({ error: "not set up yet" }, 503);
   const d = db(env);
   const action = body && body.action;
@@ -87,7 +92,7 @@ export async function handle(body, env, ip) {
     }
     const ipHash = await sha256(`${env.IP_SALT || "nfa-shops"}:${ip || ""}`);
     if ((await d.recentFrom(ipHash)) >= 5) return json({ error: "too many" }, 429);
-    if (!(await captchaOk(env, body.captcha, ip))) return json({ error: "captcha" }, 400);
+    if ((await captchaOk(env, body.captcha, ip)) !== true) return json({ error: "captcha" }, 400);
     const token = randomToken();
     const row = await d.insert({
       kind: action, shop_name: shopName || null, website: site.url, host: site.host, email,
