@@ -15,6 +15,7 @@ export const REASONS = {
   illegal: "Illegal or dangerous item",
   privacy: "Privacy concern",
   other: "Something else",
+  feedback: "Feedback", // Dec 10: nfawishlist.com/report?type=feedback (good news and ideas too; migration 024)
 };
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -74,7 +75,7 @@ export async function handle(body, env, ip) {
   const where = reportedUrl(body.url);
   if (where.bad) return json({ error: "url" }, 400);
   const details = clean(body.details, 2000);
-  if (reason === "other" && !details) return json({ error: "details" }, 400);
+  if ((reason === "other" || reason === "feedback") && !details) return json({ error: "details" }, 400);
   const email = oneLine(body.email, 254).toLowerCase();
   if (email && !validEmail(email)) return json({ error: "email" }, 400);
   const source = ["web", "ios", "extension"].includes(body.source) ? body.source : "web";
@@ -86,7 +87,7 @@ export async function handle(body, env, ip) {
   if (check !== true) return json({ error: "captcha", why: check }, 400);
 
   const row = await d.insert({ reason, url: where.url, list_slug: where.slug, details: details || null, reporter_email: email || null, source, ip_hash: ipHash });
-  await sendEmail(env, env.ADMIN_EMAIL, `Report: ${REASONS[reason]}${where.slug ? ` (list ${where.slug})` : ""}`, [
+  await sendEmail(env, env.ADMIN_EMAIL, `${reason === "feedback" ? "Feedback" : `Report: ${REASONS[reason]}`}${where.slug ? ` (list ${where.slug})` : ""}`, [
     `${REASONS[reason]}`,
     `Page: ${where.url || "(none given)"}`,
     `Details: ${details || "(none)"}`,
