@@ -71,7 +71,7 @@
       if (!body.onlineOnly && !/^\d{5}$/.test(body.zip)) return showError(err, ERRORS.zip[0], "sZip");
       if (!body.consent) return showError(err, ERRORS.consent[0], "sConsent");
       send.disabled = true; send.textContent = "Sending…";
-      try { body.captcha = window.NFACaptcha ? await NFACaptcha.get() : null; } catch (x) { body.captcha = null; }
+      try { body.captcha = typeof NFACaptcha !== "undefined" ? await NFACaptcha.get() : null; } catch (x) { body.captcha = null; }
       const r = await api(body).catch(() => ({ status: 0 }));
       send.disabled = false; send.textContent = "Join the guide";
       if (r.ok) return sent(body.email, r.emailMatchesSite, "join");
@@ -97,7 +97,7 @@
       if (!body.website.trim()) return showError(err, ERRORS.website[0], "sSite");
       if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(body.email)) return showError(err, ERRORS.email[0], "sEmail");
       send.disabled = true; send.textContent = "Sending…";
-      try { body.captcha = window.NFACaptcha ? await NFACaptcha.get() : null; } catch (x) { body.captcha = null; }
+      try { body.captcha = typeof NFACaptcha !== "undefined" ? await NFACaptcha.get() : null; } catch (x) { body.captcha = null; }
       const r = await api(body).catch(() => ({ status: 0 }));
       send.disabled = false; send.textContent = "Remove my shop";
       if (r.ok) return sent(body.email, r.emailMatchesSite, "remove");
