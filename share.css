@@ -391,19 +391,6 @@ button { font: inherit; cursor: pointer; color: inherit; }
   .owner-row:has(> .details-form.addr-only:not([hidden])) > .add-item-btn { display: none; }
   .owner-row:has(> .details-form:not([hidden]):not(.addr-only)) > .add-item-btn { align-self: stretch; }
 }
-/* Owner, no note yet (Dec 9): soft grey box, tap to open the note + address form; ✕ hides it */
-.note-prompt {
-  display: flex; align-items: flex-start; gap: 6px; max-width: var(--text-max);
-  padding: 4px 8px 4px 4px; border-radius: 12px; background: var(--noimg-bg);
-}
-.note-prompt[hidden] { display: none; }
-.note-prompt-open {
-  flex: 1; min-width: 0; padding: 10px 10px; border: 0; border-radius: 8px; background: none; text-align: left;
-  font: inherit; font-size: 15px; line-height: 1.45; color: var(--muted); cursor: pointer;
-}
-.note-prompt-open:hover { color: var(--ink); }
-.note-prompt-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.note-prompt .note-remove { margin-top: 6px; }
 .note-text { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .ship { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
 .ship-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; min-height: 48px; }

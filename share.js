@@ -249,7 +249,7 @@ function showEmptyList() {
   setState("");
   const add = el("button", { type: "button", class: "btn-save", text: "Add a gift" });
   add.onclick = () => openNewItem();
-  // Under the note box (Dec 9), above the tips.
+  // Under the note / Add item area (Dec 9), above the tips.
   $("#details").after(el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
     el("h2", { id: "emptyOwnerTitle", text: "Your list is empty" }),
     el("p", { text: chromeComputer()
@@ -1770,20 +1770,11 @@ async function loadDetails() {
   catch (e) { details = null; } // not set up on the server yet: simply no note or address
   renderDetails();
   // Dec 9 (Sean): no more auto-opening the note / address form on the first visit (it hid + Add item).
-  // A new list shows the soft "Write a note…" box instead (#notePrompt, see renderDetails).
+  // Option A (Figma "Add item on first visit (Dec 9)"): the note and address stay in ⋯ → Add note / address.
 }
 
 // ---------- owner: the note under the title (Nov 26) ----------
 // Clicking it opens the note + address form (Save / Cancel). No note: nothing shows (the form opens on first visit).
-const notePromptKey = () => `nfa-note-prompt-hidden:${slug}`;
-const notePromptHidden = () => { try { return localStorage.getItem(notePromptKey()) === "1"; } catch (e) { return false; } };
-$("#notePromptOpen").onclick = () => openDetails();
-$("#notePromptHide").onclick = () => {
-  try { localStorage.setItem(notePromptKey(), "1"); } catch (e) {}
-  renderDetails();
-  toast("Hidden. Add a note any time from ⋯ → Add note / address.");
-  $("#listMenuBtn").focus();
-};
 let noteWired = false;
 function wireNoteEdit() {
   // Click the note → the full note + address form opens (Save / Cancel), instead of editing in place
@@ -1866,12 +1857,10 @@ function renderDetails() {
     setShipOpen(!isEdit && (reopen || isShipOpen())); // closed by default; stays as the viewer left it (owner: always closed, it opens the editor)
     if (isEdit) $("#shipChev").setAttribute("aria-label", "Edit shipping address");
   }
-  // Owner, no note yet: the soft "Write a note…" box (Dec 9), unless ✕'d for this list in this browser.
-  $("#notePrompt").hidden = !ownerNote || !!note || editing || notePromptHidden();
   // Owner (not the preview): + Add item beside the address (I7). Dec 9: it stays visible under the full note +
   // address form too. An empty list has none: the dashed "Your list is empty" card has its own Add a gift.
   $("#addItemBtn").hidden = !isEdit || !items.length;
-  $("#details").hidden = $("#noteRow").hidden && $("#notePrompt").hidden && ship.hidden && !editing && $("#addItemBtn").hidden;
+  $("#details").hidden = $("#noteRow").hidden && ship.hidden && !editing && $("#addItemBtn").hidden;
 }
 const isShipOpen = () => $("#shipToggle").getAttribute("aria-expanded") === "true";
 function setShipOpen(open) {
