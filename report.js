@@ -101,7 +101,7 @@
     send.disabled = false; send.textContent = "Send report";
     if (r.ok) return done("Thanks for telling us", "We'll review this report and take action if it breaks our rules.");
     if (r.error === "too many") return showError("Too many reports from here for now. Try again in an hour, or email hello@nfawishlist.com.");
-    if (r.error === "captcha") return showError(`Couldn't confirm you're a person. Try again.${r.why ? ` (${r.why})` : ""}`);
+    if (r.error === "captcha") return showError("Couldn't confirm you're a person. Try again."); // the server's reason stays in r.why (Network tab) for debugging
     // Not set up yet, server trouble or offline: hand it to their email app, already filled in.
     const a = el("a", { class: "btn-save", href: mailto(body), text: "Email the report" });
     done("Send it by email", "Our report form isn't working right now. Email it to hello@nfawishlist.com instead; we've filled it in for you.",
