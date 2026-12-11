@@ -652,6 +652,13 @@ select:disabled { opacity: .55; cursor: default; }
 @media (prefers-color-scheme: dark) { :root { --button-stroke: #80868b; } }
 .btn-save { border-color: var(--button-stroke); }
 .btn-save:hover { border-color: var(--muted); }
+/* Raised pills (Dec 11, same as the iPhone app): a pill whose fill differs from what's behind it (white pill
+   on the grey page, e.g. Mark as gifted under a card, Add to Chrome, Edit) has no outline, a soft shadow
+   instead. Pills on a card of the same colour keep the outline. Border stays 1px transparent (same size). */
+:root { --button-shadow: 0 2px 4px rgba(60, 64, 67, .12); }
+@media (prefers-color-scheme: dark) { :root { --button-shadow: 0 4px 7px rgba(0, 0, 0, .35); } }
+.pill:not(.pill-solid), .btn-save.raised, .btn-save.raised:hover { border-color: transparent; box-shadow: var(--button-shadow); }
+.btn-save.raised:hover { background: var(--hover); }
 
 /* Home page screenshots under "How it works" */
 /* Desktop: side by side at the same height (flex-grow = each image's width/height ratio), using the
