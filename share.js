@@ -247,7 +247,7 @@ function showEmptyList() {
   if (!isEdit) { setState("Nothing on this list yet.", true); return; }
   // Owner (Nov 28, Figma S2·2): a card with "Add a gift", so a list started on a phone has a clear next step.
   setState("");
-  const add = el("button", { type: "button", class: "btn-save", text: "Add a gift" });
+  const add = el("button", { type: "button", class: "btn-save raised", text: "Add a gift" });
   add.onclick = () => openNewItem();
   // Under the note / Add item area (Dec 9), above the tips.
   $("#details").after(el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
@@ -701,7 +701,7 @@ function openQtyEditor(node, it, withPrice = null) {
   if (open) open.remove();
   const st = stepper(qtyOf(it), 99, `How many ${it.name || "of this item"}`);
   const cancel = el("button", { type: "button", class: "text-link", text: "Cancel" });
-  const save = el("button", { type: "button", class: "btn-save", text: "Save" });
+  const save = el("button", { type: "button", class: "btn-save raised", text: "Save" });
   const box = el("div", { class: "qty-edit" }, st.el, el("div", { class: "form-actions" }, cancel, save));
   $(".txt", node).after(box);
   node.draggable = false;

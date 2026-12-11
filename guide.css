@@ -112,10 +112,10 @@
 /* "+ Add to wishlist" / "✓ On your wishlist" button under the details: touch screens (and charity cards) */
 .g-row-btn {
   display: none; align-items: center; justify-content: center; min-height: 36px; padding: 6px 14px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer;
-  font: inherit; font-size: 13px; font-weight: 600;
+  border: 1px solid transparent; border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600; box-shadow: var(--button-shadow); /* raised pill: on the page, not a card */
 }
-.g-row-btn:hover { border-color: var(--muted); }
+.g-row-btn:hover { background: var(--hover); }
 .g-row-btn.on { background: var(--g-on); border-color: transparent; color: var(--muted); }
 .g-row-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .g-row-btn.always { display: inline-flex; }
