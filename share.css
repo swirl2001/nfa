@@ -192,6 +192,10 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .owner .txt > div:hover { background: var(--hover); }
 .owner .txt > div:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
 .owner .txt > div:empty::before { content: attr(data-placeholder); color: var(--placeholder); font-weight: 400; }
+/* Description and price are optional: when empty they take no space (Dec 11, Sean). Add them in ⋯ → Edit details. */
+.owner .txt > .t-desc:empty, .owner .txt > .t-price:empty:not(.has-qty) { display: none; }
+.owner .txt > .t-price.has-qty:empty::before { content: none; } /* just "(3)", no "Add a price" */
+.owner .txt > .t-name:has(~ .t-desc:empty):has(~ .t-price:empty:not(.has-qty)) { padding-bottom: 4px; } /* name only: same 14px to the pill as the other cards */
 .txt > .editing { background: var(--card); box-shadow: 0 0 0 2px var(--ink); white-space: normal !important; display: block !important; }
 
 /* Buttons: pills */
