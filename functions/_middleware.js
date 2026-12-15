@@ -42,7 +42,7 @@ export function makeIndexable(html) {
     [/<title>[^<]*<\/title>/, `<title>${esc(SEO.title)}</title>`],
     [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(SEO.description)}" />`],
     [/<meta name="robots" content="noindex, nofollow" \/>/,
-      `<meta name="robots" content="index, follow" />\n  <link rel="canonical" href="https://${HOST}/" />\n  <script type="application/ld+json">${JSON_LD.replace(/</g, "\\u003c")}</script>`],
+      `<meta name="robots" content="index, follow" />\n  <meta name="apple-itunes-app" content="app-id=6845801367" />\n  <link rel="canonical" href="https://${HOST}/" />\n  <script type="application/ld+json">${JSON_LD.replace(/</g, "\\u003c")}</script>`],
   ];
   for (const [re, to] of swaps) {
     if (!re.test(html)) return null;

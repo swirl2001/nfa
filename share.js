@@ -356,16 +356,27 @@ function showLanding() {
   document.title = "NFA Wishlist · Shop small, shop local";
   $("#landing").hidden = false;
   // Phones, Safari, Firefox (Nov 28): the main button starts a list on the website instead of the Chrome store.
+  // App Store badge (Dec 14): iPhone/iPad → the badge is the main button + "Or start on the website";
+  // computers → beside the main button; Android → never.
+  const box = $(".landing-cta");
   if (!chromeComputer()) {
     // Worded for phones (the extension and right-click are computer-only).
-    $(".landing-lead").textContent = "NFA Wishlist is free and works on any phone or computer. Add gifts from any independent shop to your wishlist, then share the link with friends and family. Gifters quietly mark what they've gifted so nobody doubles up. The surprise stays a surprise.";
+    $(".landing-lead").textContent = androidDevice()
+      ? "NFA Wishlist is free and works on any phone or computer. Add gifts from any independent shop to your wishlist, then share the link with friends and family. Gifters quietly mark what they've gifted so nobody doubles up. The surprise stays a surprise."
+      : "NFA Wishlist is free on iPhone, on the web and in Chrome. Add gifts from any independent shop to your wishlist, then share the link with friends and family. Gifters quietly mark what they've gifted so nobody doubles up. The surprise stays a surprise.";
     const step1 = $(".steps li");
     step1.textContent = "";
     step1.append(el("b", { text: "Add gifts to your wishlist." }), " Paste a link from any shop's website and the photo, name and price fill in, or add your own. On a computer with Chrome, the NFA extension saves gifts with a right-click.");
     const cta = $(".landing-cta a");
     cta.href = "./?start"; cta.textContent = "Start your wishlist";
     cta.removeAttribute("target"); cta.removeAttribute("rel");
+    if (iosDevice()) {
+      cta.className = "text-link"; cta.textContent = "Or start on the website";
+      box.classList.add("stack");
+      box.prepend(appBadge(true));
+    }
   }
+  if (!iosDevice() && !androidDevice()) box.append(appBadge());
   showMyListLink();
   setupHomeFoot();
 }
@@ -387,6 +398,17 @@ function setupHomeFoot() {
     $("#footGrowText").textContent = "Save gifts from small shops and share one link. Free.";
   }
   b.removeAttribute("target");
+  // App Store badge (Dec 14): iPhone/iPad → the badge instead of the button; computers → beside it; Android → none.
+  if (iosDevice()) {
+    b.hidden = true;
+    $("#footGrowText").textContent = "Get the free NFA Wishlist app for iPhone. Save gifts from small shops, share one link.";
+  }
+  setFootBadge(!androidDevice());
+}
+function setFootBadge(show) {
+  const box = $("#footCta");
+  box.querySelectorAll(".app-badge").forEach((n) => n.remove());
+  if (show) box.append(appBadge());
 }
 
 // Home page, signed in: link to your own list.
@@ -1244,12 +1266,29 @@ function showClaimed(node, it, isMine) {
 // Chrome-type browsers on a computer go to the Chrome Web Store (nfawishlist.com/get); phones and
 // Safari/Firefox go to the home page for now (Step 2 will let them start a list on the web).
 const GROW_SEEN = "nfa-grow-seen"; // sessionStorage: card shown this visit
+// iPhone app (Dec 14, live in the App Store). iPadOS Safari says "Macintosh", so also check for touch.
+const APP_STORE = "https://apps.apple.com/us/app/nfa-wishlist/id6845801367";
+function iosDevice() {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+function androidDevice() { return /Android/i.test(navigator.userAgent); }
+// Apple's badge, unchanged: black in light mode, white in dark mode.
+function appBadge(big) {
+  const pic = el("picture", {},
+    el("source", { media: "(prefers-color-scheme: dark)", srcset: "img/app-store-white.svg" }),
+    el("img", { src: "img/app-store-black.svg", alt: "Download on the App Store", width: "120", height: "40" }));
+  const a = el("a", { class: "app-badge" + (big ? " big" : ""), href: APP_STORE }, pic);
+  if (!iosDevice()) { a.target = "_blank"; a.rel = "noopener"; } // on iPhone it opens the App Store app
+  return a;
+}
 function chromeComputer() {
   const ua = navigator.userAgent, uad = navigator.userAgentData;
   const mobile = uad ? uad.mobile : /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
   return !mobile && /Chrome\//.test(ua); // Chrome, Edge, Brave, Arc… (iPhone Chrome says CriOS)
 }
 function growTarget() {
+  if (iosDevice()) return { href: APP_STORE, app: true, card: "Want a wishlist like this for yourself? Get the free NFA Wishlist app for iPhone.", foot: "Get the free NFA Wishlist app for iPhone. Save gifts from small shops, share one link." };
   return chromeComputer()
     ? { href: "get", label: "Add to Chrome — free", card: "Want a wishlist like this for yourself? Save gifts from small shops with one right-click. It's free.", foot: "Save gifts from small shops with one right-click. Share one link. Free." }
     : { href: "./?start", label: "Make my own wishlist", card: "Want a wishlist like this for yourself? Save gifts from small shops and share one link. It's free.", foot: "Save gifts from small shops. Share one link. Free." };
@@ -1261,16 +1300,21 @@ function setupGrow(friendView) {
   $("#footMade").hidden = friendView;
   if (!friendView) { $("#grow").hidden = true; return; }
   $("#makeOwn").href = $("#footGrowBtn").href = $("#growYes").href = g.href;
-  $("#footGrowBtn").textContent = $("#growYes").textContent = g.label;
   $("#footGrowText").textContent = g.foot;
   $("#footGrowTitle").textContent = "Want a wishlist like this for yourself?";
-  $("#footGrowBtn").hidden = false;
   $("#growText").textContent = g.card;
+  // iPhone/iPad (Dec 14): the App Store badge replaces the button on the card and in the footer.
+  $("#footGrowBtn").hidden = $("#growYes").hidden = !!g.app;
+  if (!g.app) $("#footGrowBtn").textContent = $("#growYes").textContent = g.label;
+  setFootBadge(!!g.app);
+  $("#growYes").parentNode.querySelectorAll(".app-badge").forEach((n) => n.remove());
+  if (g.app) $("#growYes").after(appBadge());
+  const badges = [...document.querySelectorAll("#footCta .app-badge, #grow .app-badge")];
   // The owner's preview shows the same links, but they don't leave the page.
-  for (const id of ["#makeOwn", "#footGrowBtn", "#growYes"]) {
-    $(id).onclick = (e) => {
-      if (preview) { e.preventDefault(); toast("This is a preview. Friends and family go to the Chrome Web Store or the home page here."); return; }
-      if (id === "#growYes") hideGrow();
+  for (const a of [$("#makeOwn"), $("#footGrowBtn"), $("#growYes"), ...badges]) {
+    a.onclick = (e) => {
+      if (preview) { e.preventDefault(); toast("This is a preview. Friends and family go to the app store or the home page here."); return; }
+      if (a.closest("#grow")) hideGrow();
     };
   }
 }

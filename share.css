@@ -895,3 +895,14 @@ body:has(#noteRow:not([hidden])) .intro { padding-bottom: 4px; }
 
 /* Owner opened the address from its row (Nov 29): only the address part of the form shows; the note stays as text. */
 .details-form.addr-only > .edit-block:first-child { display: none; }
+
+/* App Store badge (Dec 14; Figma "App Store link (Dec 14)"): Apple's artwork, unchanged. Black in light mode,
+   white in dark mode (<picture> source). Never on Android. 40px tall (48px as the main button on iPhone). */
+.app-badge { display: inline-flex; flex: none; border-radius: 8px; line-height: 0; }
+.app-badge img { display: block; height: 40px; width: auto; }
+.app-badge.big img { height: 48px; }
+.app-badge:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.app-cta, .landing-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 16px; }
+.landing-cta { justify-content: flex-start; }
+.landing-cta.stack { flex-direction: column; align-items: flex-start; }
+.app-cta [hidden] { display: none; }
