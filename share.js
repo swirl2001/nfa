@@ -296,10 +296,10 @@ async function load() {
   listTitle = data.title;
   renderHeader(owner);
   items = Array.isArray(data.items) ? data.items : [];
-  // Preview starts with gifts hidden: only the owner's own marks from this browser show as gifted.
+  // Preview starts with gifts hidden: nothing shows as gifted until Show gifted is on (Dec 16, Sean).
   if (preview) {
     items = items.filter((it) => !it.hidden); // hidden items never reach friends and family
-    items.forEach(ownMarksOnly);
+    items.forEach(noneGifted);
   }
   render(owner);
   if (preview) setupPreview();
@@ -1228,8 +1228,9 @@ const myMarks = (id) => { const v = mine()[id]; return !v ? [] : typeof v === "s
 const myCount = (id) => myMarks(id).reduce((s, m) => s + (Number(m.n) || 1), 0);
 function addMark(id, t, n) { const m = mine(); m[id] = [...myMarks(id), { t, n }]; store_.set(MINE_KEY, m); }
 function dropMark(id, t) { const left = myMarks(id).filter((m) => m.t !== t); const m = mine(); if (left.length) m[id] = left; else delete m[id]; store_.set(MINE_KEY, m); }
-// Preview with Show gifted off: only this browser's own marks count.
-function ownMarksOnly(it) { it.gifted = Math.min(qtyOf(it), myCount(it.id)); it.claimed = it.gifted >= qtyOf(it); }
+// Preview with Show gifted off: nothing is gifted. (Dec 16: no more "this browser's own marks", which
+// leaked marks made here by another account, e.g. a friend or family member signed in on the same computer.)
+function noneGifted(it) { it.gifted = 0; it.claimed = false; }
 const cards = new Map();               // itemId → { node, it }
 
 function wireClaim(node, it, part = null) {
@@ -1238,8 +1239,9 @@ function wireClaim(node, it, part = null) {
   if (part === "left") showUnclaimed(node, it);
   else if (part === "gifted") showClaimed(node, it, !!token);
   else if (it.claimed === true) showClaimed(node, it, !!token);
-  else { if (token) setMine(it.id, null); showUnclaimed(node, it); }
-  if (part && !giftedOf(it) && token) setMine(it.id, null); // marks cleared by the owner
+  else { if (token && !preview) setMine(it.id, null); showUnclaimed(node, it); }
+  if (part && !giftedOf(it) && token && !preview) setMine(it.id, null); // marks cleared by the owner
+  // (Preview shows everything as available while Show gifted is off, so it must not forget mark codes.)
   $(".buy", node).onclick = () => markPurchased(it);
   $(".unbuy", node).onclick = () => (part ? unmarkMine(it) : unmarkPurchased(it));
   $(".clear", node).onclick = () => clearGift(it);
@@ -1258,7 +1260,7 @@ function showClaimed(node, it, isMine) {
   node.classList.add("claimed");
   $(".badge-out", node).hidden = true; // stock doesn't matter once it's bought
   $(".buy", node).hidden = true;
-  $(".unbuy", node).hidden = !isMine || managing; $(".unbuy", node).disabled = false;
+  $(".unbuy", node).hidden = !isMine || managing || preview; $(".unbuy", node).disabled = false; // preview: Edit → Undo only
   $(".clear", node).hidden = !managing; $(".clear", node).disabled = false; // owner's preview, Edit on
 }
 // ---------- friends and family → their own wishlist (Nov 25, Step 1; Figma "Friends → users") ----------
@@ -1339,6 +1341,7 @@ function maybeShowGrow() {
 // Marking asks "How many did you gift?" only when 2 or more are left; the list then splits into
 // what's left and a Gifted card right away (re-rendered; Undo is on the message and on "✓ I gifted this").
 async function markSome(it, n = null) {
+  if (preview) return previewMarkInfo();
   const c = cards.get(it.id); if (!c) return;
   const left = qtyOf(it) - giftedOf(it);
   if (left <= 0) return;
@@ -1348,16 +1351,14 @@ async function markSome(it, n = null) {
   const buy = $(".buy", c.node);
   buy.disabled = true;
   try {
-    const token = preview
-      ? await ownerRpc("owner_mark_gifted", { p_item_id: it.id, p_qty: n })
-      : await rpc("mark_purchased", { p_slug: slug, p_item_id: it.id, p_browser: browserId(), p_qty: n });
+    const token = await rpc("mark_purchased", { p_slug: slug, p_item_id: it.id, p_browser: browserId(), p_qty: n });
     if (token === "limit") { buy.disabled = false; showLimit(it); return; }
     if (!token) { it.gifted = qtyOf(it); render(false); toast("Someone already got these."); return; }
     addMark(it.id, token, n);
     it.gifted = giftedOf(it) + n;
     render(false);
     toast("Marked as gifted.", () => undoMark(it, token, n));
-    if (!preview) maybeShowGrow();
+    maybeShowGrow();
   } catch (e) {
     buy.disabled = false;
     toast(/owners cannot claim/i.test(e.message) ? "This is your own list." : "Couldn't save that. Try again.");
@@ -1413,17 +1414,12 @@ function showHowMany(it, left) {
 }
 
 async function markPurchased(it) {
+  if (preview) return previewMarkInfo();
   if (qtyOf(it) > 1) return markSome(it);
   const c = cards.get(it.id); if (!c) return;
   if (!(await previewOk())) return;
   $(".buy", c.node).disabled = true;
   try {
-    if (preview) { // the owner, marking from their preview: no limit, own undo token like a friend's
-      const t = await ownerRpc("owner_mark_gifted", { p_item_id: it.id });
-      if (t) { setMine(it.id, t); showClaimed(c.node, it, true); toast("Marked as gifted.", () => unmarkPurchased(it)); }
-      else { showClaimed(c.node, it, false); toast(showGifted ? "Someone already got this one." : "Marked as gifted."); }
-      return;
-    }
     let token;
     try { token = await rpc("mark_purchased", { p_slug: slug, p_item_id: it.id, p_browser: browserId() }); }
     catch (e) {
@@ -1548,7 +1544,7 @@ async function setShowGifted(on) {
         items.forEach((it) => { it.claimed = gifted.has(it.id); it.gifted = it.claimed ? qtyOf(it) : 0; });
       }
     } else {
-      items.forEach(ownMarksOnly);
+      items.forEach(noneGifted);
     }
     showGifted = on;
     setManaging(false);
@@ -1564,17 +1560,18 @@ async function setShowGifted(on) {
 // One confirm box for the preview (#peek): resolves true for the main button; Cancel, Escape or a
 // click outside → false. Focus goes back to whatever opened it.
 let confirmDone = null;
-function confirmBox({ title, text, yes }) {
+function confirmBox({ title, text, yes, cancel = true }) {
   if (confirmDone) confirmDone(false);
   const back = document.activeElement;
   $("#peekTitle").textContent = title;
   $("#peekText").textContent = text;
   $("#peekYes").textContent = yes;
+  $("#peekNo").hidden = !cancel; // info only: just the one button
   const scrim = $("#peekScrim");
   scrim.hidden = false;
   requestAnimationFrame(() => scrim.classList.add("on"));
   $("#peek").hidden = false;
-  $("#peekNo").focus();
+  (cancel ? $("#peekNo") : $("#peekYes")).focus();
   document.addEventListener("keydown", peekKeys);
   return new Promise((resolve) => {
     confirmDone = (ok) => {
@@ -1592,6 +1589,7 @@ function peekKeys(e) {
   if (e.key === "Escape") { e.preventDefault(); confirmDone && confirmDone(false); return; }
   if (e.key !== "Tab") return;
   const a = $("#peekNo"), b = $("#peekYes");
+  if (a.hidden) { e.preventDefault(); b.focus(); return; }
   if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); }
   else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
 }
@@ -1609,6 +1607,15 @@ $("#showGifted").onclick = async () => {
   });
   if (ok) setShowGifted(true);
 };
+// Preview: Mark as gifted only explains (Dec 16, Sean). Nothing is saved.
+function previewMarkInfo() {
+  return confirmBox({
+    title: "This is a preview",
+    text: "Friends and family tap Mark as gifted when they get something, so nobody doubles up. You can't mark gifts on your own list.",
+    yes: "OK",
+    cancel: false,
+  });
+}
 // First change in a preview visit: remind them it's live for friends and family (once per visit).
 let previewWarned = false;
 async function previewOk() {

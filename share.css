@@ -709,6 +709,9 @@ select:disabled { opacity: .55; cursor: default; }
 
 /* ---- Owner's Preview & manage (?preview=1) ---- */
 .preview { margin: 4px 0 18px; }
+/* Preview & manage shows the wishlist itself: no logo, Sign in or Make a wishlist row (Dec 16, Sean) */
+body.preview .head > .top, body.preview .foot { display: none; } /* and no footer */
+body.preview .intro { padding-top: 16px; }
 .preview[hidden] { display: none; }
 .preview-back { display: inline-block; font-size: 14px; margin-bottom: 10px; }
 .preview-card {
