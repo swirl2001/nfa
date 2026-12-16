@@ -717,8 +717,6 @@ select:disabled { opacity: .55; cursor: default; }
 }
 .preview-copy { flex: 1 1 320px; min-width: 0; max-width: var(--text-max); } /* card stays full width; text max 680px, toggle on the far right (Sean, Nov 25) */
 .preview-text { margin: 0; font-size: 15px; line-height: 21px; color: var(--muted); }
-.preview-help { margin: 6px 0 0; font-size: 13.5px; line-height: 19px; color: var(--muted); max-width: 60ch; } /* smaller text: shorter lines (Nov 25) */
-.preview-help .text-link { color: var(--ink); }
 .switch { display: flex; align-items: center; gap: 10px; flex: none; }
 .switch label { font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .switch-btn {

@@ -1477,14 +1477,11 @@ function previewUrl(on) {
 }
 function setupPreview() {
   $("#previewBar").hidden = false;
-  $("#previewBack").href = $("#previewBack2").href = previewUrl(false);
+  $("#previewBack").href = previewUrl(false);
   updatePreviewBar();
 }
 function updatePreviewBar() {
   $("#showGifted").setAttribute("aria-checked", String(showGifted));
-  $("#previewText").textContent = showGifted
-    ? "This is how friends and family see your list, gifts included."
-    : "This is how friends and family see your list. Gifts stay hidden until you turn on Show gifted.";
 }
 async function clearGift(it) {
   const c = cards.get(it.id); if (!c) return;
