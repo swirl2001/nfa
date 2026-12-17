@@ -23,6 +23,11 @@
   ! X-Robots-Tag
 /sitemap.xml
   ! X-Robots-Tag
+# Icons: Google Search shows the site's icon only if it may crawl it (Dec 17).
+/favicon*
+  ! X-Robots-Tag
+/apple-touch-icon.png
+  ! X-Robots-Tag
 
 # Bot check page: framed by our own pages and the NFA extension; loads Cloudflare Turnstile.
 /turnstile*
