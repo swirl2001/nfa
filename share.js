@@ -322,8 +322,7 @@ function showStart() {
   document.body.classList.add("home", "start-page");
   document.title = "Start your wishlist · NFA Wishlist";
   $("#start").hidden = false;
-  $("#startGoogle").onclick = () => NFAAuth.signIn();
-  $("#startEmail").onclick = () => openEmail({ after: () => { renderAccount(); goStart(); } });
+  $("#startGoogle").onclick = () => openSignIn({ emailAfter: () => { renderAccount(); goStart(); } });
   if (NFAAuth.user()) goStart();
 }
 let starting = false;
@@ -454,7 +453,7 @@ function renderAccount() {
     b.onclick = (e) => {
       if (preview) { toast("This is a preview. Friends and family see a Sign in link here."); return; }
       e.stopPropagation();
-      openMenu(b, signInChoices());
+      openSignIn();
     };
     box.append(b);
     return;
@@ -1037,7 +1036,7 @@ function dragScrollTick() {
 $("#items").addEventListener("dragstart", () => { if (!dragScroll.raf) dragScroll.raf = requestAnimationFrame(dragScrollTick); });
 
 // ---------- owner on the friends link, signed out (Nov 24) ----------
-$("#ownerGateSignIn").onclick = () => NFAAuth.signIn(); // back here signed in → my_edit_link → owner page
+$("#ownerGateSignIn").onclick = () => openSignIn(); // back here signed in → my_edit_link → owner page
 $("#ownerGateFriend").onclick = () => { forgetMyList(slug); location.reload(); };
 
 // ---------- sign in to share (owner page, owner not signed in yet) ----------
@@ -1654,14 +1653,9 @@ function showLimit(it) {
   const onKey = (e) => { if (e.key === "Escape") close(); };
   document.addEventListener("keydown", onKey);
   $("#limitNo").onclick = close;
-  $("#limitYes").onclick = () => {
-    try { sessionStorage.setItem(PENDING_MARK, JSON.stringify({ slug, itemId: it.id })); } catch (e) {}
-    NFAAuth.signIn();
-  };
-  $("#limitEmail").onclick = () => openEmail({ after: () => {
-    try { sessionStorage.setItem(PENDING_MARK, JSON.stringify({ slug, itemId: it.id })); } catch (e) {}
-    location.reload();
-  } });
+  $("#limitYes").onclick = () => openSignIn({
+    before: () => { try { sessionStorage.setItem(PENDING_MARK, JSON.stringify({ slug, itemId: it.id })); } catch (e) {} },
+  });
   $("#limitYes").focus({ preventScroll: true });
 }
 // Back from signing in on the limit card: mark the item they were trying to mark.
@@ -1887,17 +1881,14 @@ function renderDetails() {
       p.className = "ship-muted";
       p.textContent = "Address shared with anyone signed in"; // one line on phones (Sean, Nov 29)
       const b = document.createElement("button");
-      b.type = "button"; b.className = "btn-save"; b.textContent = "Sign in with Google"; // our pill (Sean, Nov 29)
-      b.onclick = () => { if (preview) { toast("This is a preview. Friends and family sign in here to see your address."); return; } try { sessionStorage.setItem(SHIP_OPEN, "1"); } catch (e) {} NFAAuth.signIn(); };
-      const m = document.createElement("button");
-      m.type = "button"; m.className = "text-link"; m.textContent = "Sign in with email";
-      m.onclick = () => {
+      b.type = "button"; b.className = "btn-save"; b.textContent = "Sign in"; // one pill → the sign-in chooser (Dec 16)
+      b.onclick = () => {
         if (preview) { toast("This is a preview. Friends and family sign in here to see your address."); return; }
-        openEmail({ after: () => { try { sessionStorage.setItem(SHIP_OPEN, "1"); } catch (e) {} location.reload(); } });
+        openSignIn({ before: () => { try { sessionStorage.setItem(SHIP_OPEN, "1"); } catch (e) {} } });
       };
       const row = document.createElement("div");
       row.className = "ship-signin form-actions"; // Save/Cancel pattern: email link, then the Google pill on the far right
-      row.append(m, b);
+      row.append(b);
       body.append(p, row);
     }
     let reopen = false;
@@ -2160,8 +2151,8 @@ function buildNewItemCard(it = null) {
     media.append(preview);
     if (photoNow) { photoWrap.append(file, pick); photoWrap.classList.add("side-pick"); } else media.append(file, pick);
   } else {
-    const b = el("button", { type: "button", class: "text-link", text: photoNow ? "Sign in to change the photo" : "Sign in to add a photo", "aria-haspopup": "menu" });
-    b.onclick = (e) => { e.stopPropagation(); openMenu(b, signInChoices()); };
+    const b = el("button", { type: "button", class: "text-link", text: photoNow ? "Sign in to change the photo" : "Sign in to add a photo", "aria-haspopup": "dialog" });
+    b.onclick = (e) => { e.stopPropagation(); openSignIn(); };
     // Editing an item with a photo: show the photo, with the sign-in link under it (too narrow to sit on top).
     if (photoNow) { media.append(preview); signInUnder = b; }
     else media.append(preview, el("div", { class: "new-photo new-photo-off" }, b));
@@ -2565,12 +2556,61 @@ function fitPhoto(img) {
 // outside closes it; reopening within 10 minutes goes back to the code step.
 // via "site": this website signs in (NFAAuth). via "ext": the owner page asks the extension to do it,
 // so the email joins the extension's list and share link (like "Sign in with Google" on the gate).
-function signInChoices() {
-  return [
-    { label: "Sign in with Google", run: () => NFAAuth.signIn() },
-    { label: "Sign in with email", run: () => openEmail() },
-  ];
+// ---------- Sign-in chooser (Dec 16; Figma "Sign in with Apple (Dec 16)", option C) ----------
+// Every "Sign in" on the website opens this: Continue with Apple / Google / email. Apple first on
+// iPhone, iPad and Mac, Google first elsewhere. before(): runs right before leaving (or after the email
+// code works), e.g. to remember what to do after signing in. emailAfter: what happens after the email code.
+// (The owner page's "Sign in to share" card stays Google + email: it signs in the extension, which has no Apple.)
+let signinCtx = null;
+function appleDevice() { return iosDevice() || /Macintosh/.test(navigator.userAgent); }
+function openSignIn({ before = () => {}, emailAfter = () => location.reload() } = {}) {
+  closeMenu();
+  signinCtx = { before, emailAfter, back: document.activeElement };
+  const box = $("#signinChoices");
+  box.prepend(appleDevice() ? $("#signinApple") : $("#signinGoogle")); // the other one goes second
+  if (appleDevice()) $("#signinApple").after($("#signinGoogle")); else $("#signinGoogle").after($("#signinApple"));
+  const scrim = $("#signinScrim");
+  scrim.hidden = false;
+  requestAnimationFrame(() => scrim.classList.add("on"));
+  $("#signinDialog").hidden = false;
+  document.addEventListener("keydown", signinKeys, true);
+  box.firstElementChild.focus();
 }
+function closeSignIn(refocus = true) {
+  if (!signinCtx) return;
+  const back = signinCtx.back;
+  signinCtx = null;
+  $("#signinDialog").hidden = true;
+  $("#signinScrim").classList.remove("on");
+  $("#signinScrim").hidden = true;
+  document.removeEventListener("keydown", signinKeys, true);
+  if (refocus && back && back.isConnected && back.offsetParent) back.focus();
+}
+function signinKeys(e) {
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeSignIn(); return; }
+  if (e.key !== "Tab") return;
+  const f = [...$("#signinDialog").querySelectorAll("button")].filter((x) => x.offsetParent);
+  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+}
+function signInWith(provider) {
+  if (!signinCtx) return;
+  const { before } = signinCtx;
+  closeSignIn(false);
+  before();
+  NFAAuth.signIn({ provider });
+}
+$("#signinGoogle").onclick = () => signInWith("google");
+$("#signinApple").onclick = () => signInWith("apple");
+$("#signinEmail").onclick = () => {
+  if (!signinCtx) return;
+  const { before, emailAfter, back } = signinCtx;
+  closeSignIn(false);
+  openEmail({ after: (status) => { before(); emailAfter(status); } });
+  if (emailCtx) emailCtx.back = back; // closing the email dialog goes back to whatever opened the chooser
+};
+$("#signinCancel").onclick = () => closeSignIn();
+$("#signinScrim").onclick = () => closeSignIn();
 const EXT_EMAIL = "nfa-ext-email"; // sessionStorage {email, sentAt} while the extension's code is out
 async function askExtension(msg) {
   const ids = NFA_CONFIG.extensionIds || [];

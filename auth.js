@@ -45,7 +45,8 @@ const NFAAuth = (() => {
   const here = () => `${location.origin}${location.pathname}`; // must be in Supabase's allowed redirect URLs
 
   const NO_AUTO = "nfa-no-auto"; // localStorage: signed out on purpose here, so don't sign in automatically
-  // opts.hint: email to pre-select at Google. opts.auto: started by autoSignIn, not by a click.
+  // opts.provider: "google" (default) or "apple" (Dec 16). opts.hint: email to pre-select at Google.
+  // opts.auto: started by autoSignIn, not by a click.
   async function signIn(opts = {}) {
     if (!opts.auto) ls.del(NO_AUTO);
     const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -54,8 +55,9 @@ const NFAAuth = (() => {
     const back = new URL(location.href);
     back.searchParams.delete("edit");
     ss.set(PENDING, { verifier, returnTo: back.pathname + back.search });
-    const q = new URLSearchParams({ provider: "google", redirect_to: here(), code_challenge: challenge, code_challenge_method: "s256" });
-    if (opts.hint) q.set("login_hint", opts.hint); // Google picks this account without asking
+    const provider = opts.provider === "apple" ? "apple" : "google";
+    const q = new URLSearchParams({ provider, redirect_to: here(), code_challenge: challenge, code_challenge_method: "s256" });
+    if (opts.hint && provider === "google") q.set("login_hint", opts.hint); // Google picks this account without asking
     location.assign(`${BASE}/auth/v1/authorize?${q}`);
   }
 

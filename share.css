@@ -747,6 +747,13 @@ body.preview .intro { padding-top: 16px; }
 .dialog[hidden], .scrim[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .switch-btn, .switch-btn .knob { transition: none; } }
 .dialog .gate-actions { margin-top: 24px; }
+/* Sign-in chooser (Dec 16): above the Add item dialog (61), like the email dialog */
+.signin-scrim { z-index: 62; }
+.dialog.signin-dialog { z-index: 63; }
+.signin-choices { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+.signin-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding-top: 11px; padding-bottom: 11px; }
+.signin-ic { flex: none; }
+.signin-dialog .gate-actions { margin-top: 16px; }
 
 /* Owner: hidden from the share link (card ⋯ → Hide): icon top-left, always visible, card stays full colour */
 .hid {
