@@ -1,6 +1,6 @@
 // NFA Wishlist share page.
 //   Friends:  ?list=<slug>                → view + one-click "Mark as gifted" (undo only from the same
-//                                            browser); hover ⋯ = Open in new tab / Copy link; after visiting a
+//                                            browser); no ⋯ menu (the photo opens the shop); after visiting a
 //                                            store page, coming back asks "Did you buy …?"
 //   Owner:    ?list=<slug>&edit=<token>   → same cards as the extension: 🗑 with Undo, ⋯ menu,
 //                                            click-to-edit name/description/price, drag to reorder,
@@ -671,7 +671,9 @@ function card(tpl, it, owner, part = null) {
   };
   more.onclick = openCardMenu;
   moreTouch.onclick = openCardMenu;
-  if (!isEdit && (!link || amazon)) { more.remove(); moreTouch.remove(); } // friends: Amazon items have nothing to open or copy
+  // Friends and family (and Preview, and the owner on the friends link): no ⋯ menu at all (Sean, Dec 17).
+  // The photo is the link (opens the shop in a new tab); right-click / long-press gives the browser's Copy link.
+  if (!isEdit) { more.remove(); moreTouch.remove(); }
 
   // Text
   $(".t-name", node).textContent = it.name || "Untitled item";
