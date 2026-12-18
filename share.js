@@ -208,7 +208,7 @@ window.addEventListener("scroll", () => closeMenu(), { passive: true });
 
 function setState(msg, empty = false) {
   const sk = $("#skeleton"); if (sk) sk.remove(); // anything the page decides to show replaces the grey placeholders
-  const eo = $("#emptyOwner"); if (eo) eo.remove();
+  const eo = $("#emptyOwner"); if (eo) eo.remove(); const ss = $("#saveShopping"); if (ss) ss.remove();
   const s = $("#state");
   s.classList.remove("sr-only");
   s.textContent = msg || "";
@@ -245,17 +245,64 @@ function showNotFound() {
 }
 function showEmptyList() {
   if (!isEdit) { setState("Nothing on this list yet.", true); return; }
-  // Owner (Nov 28, Figma S2·2): a card with "Add a gift", so a list started on a phone has a clear next step.
+  // Owner (Dec 17, Figma "Empty list by device (Dec 17)", layout B): a paste box right in the empty card,
+  // "No link? Add your own", and a "Save while you shop" card that depends on the device.
   setState("");
-  const add = el("button", { type: "button", class: "btn-save raised", text: "Add a gift" });
-  add.onclick = () => openNewItem();
-  // Under the note / Add item area (Dec 9), above the tips.
-  $("#details").after(el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
+  const input = el("input", { id: "emptyLink", type: "url", inputmode: "url", autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+    placeholder: "Paste a link", "aria-label": "Link to a gift from any shop" });
+  const go = () => {
+    const raw = input.value.trim();
+    if (!raw) { input.focus(); return; }
+    let host = "";
+    try { host = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw).hostname; } catch (e) {}
+    const looksLikeLink = !/\s/.test(raw) && /\.[a-z]{2,}$/i.test(host);
+    openNewItem();
+    if (looksLikeLink) { $("#niLink").value = raw; fillFromLink(); }
+    else { $("#niName").value = raw.slice(0, 200); $("#niName").focus(); } // typed a name instead of a link
+    input.value = "";
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  const addBtn = el("button", { type: "button", class: "btn-save raised", text: "Add" });
+  addBtn.onclick = go;
+  const own = el("button", { type: "button", class: "text-link", text: "Add your own" });
+  own.onclick = () => { openNewItem(); $("#niName").focus(); };
+  const empty = el("section", { class: "empty-owner", id: "emptyOwner", "aria-labelledby": "emptyOwnerTitle" },
     el("h2", { id: "emptyOwnerTitle", text: "Your list is empty" }),
-    el("p", { text: chromeComputer()
-      ? "Add your first gift: paste a link from any shop, or add your own. With the NFA extension, you can also right-click a product photo on any shop."
-      : "Add your first gift: paste a link from any shop, or add your own." }),
-    add));
+    el("p", { text: "Paste a link from any shop. We fill in the photo, name and price." }),
+    el("div", { class: "empty-paste" }, el("span", { class: "empty-paste-field" }, emptyIcon("link"), input), addBtn),
+    el("p", { class: "empty-own" }, el("span", { text: "No link?" }), own));
+  // Under the note / Add item area (Dec 9), above the tips.
+  $("#details").after(empty);
+  showSaveWhileShopping(empty);
+}
+function emptyIcon(name) {
+  const svg = $("#menuIcons").content.querySelector(`[data-icon="${name}"] svg`);
+  return svg ? svg.cloneNode(true) : el("span");
+}
+// "Save while you shop" under the empty list: iPhone/iPad → App Store; Android → coming soon;
+// Chrome on a computer → Add to Chrome, or the right-click tip if the NFA extension answers; others → App Store.
+async function showSaveWhileShopping(after) {
+  let d;
+  if (iosDevice()) d = { icon: "share-ios", title: "Save from any shop on your iPhone",
+    text: "Get the NFA Wishlist app, then tap Share in Safari or any shop's app and choose NFA Wishlist. Sign in the same way and this list is in the app.", extra: appBadge() };
+  else if (androidDevice()) d = { icon: "share-android", title: "Android app coming soon",
+    text: "Soon you'll save from any shop on your phone: tap Share and choose NFA Wishlist. For now, paste a link above." };
+  else if (chromeComputer()) {
+    const ext = await askExtension({ type: "nfa-account" }).catch(() => null);
+    d = ext ? { icon: "click", title: "You have the NFA extension", text: "Right-click any product photo on any shop and choose Save to NFA Wishlist. It lands here." }
+      : { icon: "click", title: "Save with one right-click", text: "Add NFA Wishlist to Chrome, then right-click any product photo on any shop and choose Save to NFA Wishlist.",
+        extra: el("a", { class: "btn-save", href: "get", target: "_blank", rel: "noopener", text: "Add to Chrome — free" }) };
+  } else d = { icon: "phone", title: "Save from your iPhone",
+    text: "Get the NFA Wishlist app, then tap Share in any shop to save it here. Android app coming soon. (The browser extension needs Chrome.)", extra: appBadge() };
+  if (!after.isConnected || $("#saveShopping")) return; // the list got items while we waited
+  after.after(el("section", { class: "save-shopping", id: "saveShopping", "aria-labelledby": "saveShoppingTitle" },
+    el("p", { class: "save-shopping-label", text: "Save while you shop" }),
+    el("div", { class: "save-shopping-row" },
+      el("span", { class: "save-shopping-icon" }, emptyIcon(d.icon)),
+      el("div", { class: "save-shopping-text" },
+        el("h3", { id: "saveShoppingTitle", text: d.title }),
+        el("p", { text: d.text }),
+        d.extra ? el("div", { class: "save-shopping-extra" }, d.extra) : null))));
 }
 
 async function load() {

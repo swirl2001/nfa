@@ -887,10 +887,36 @@ body:has(#noteRow:not([hidden])) .intro { padding-bottom: 4px; }
 .start-busy { margin: 0; color: var(--muted); font-size: 15px; }
 .start-foot { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 .start .new-error { margin: 0; }
-/* Owner's empty list: a card with "Add a gift" */
+/* Owner's empty list (Dec 17: paste box + Save while you shop) */
 .empty-owner { margin: 8px 0 24px; padding: 32px 24px; border: 1.5px dashed var(--line); border-radius: 20px; text-align: center; display: grid; justify-items: center; gap: 8px; }
 .empty-owner h2 { margin: 0; font-size: 18px; }
 .empty-owner p { margin: 0 0 8px; max-width: 420px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+/* Dec 17 (Figma "Empty list by device (Dec 17)", layout B): paste box + "No link? Add your own" */
+.empty-owner { margin-bottom: 16px; }
+.empty-owner > p:not(.empty-own) { max-width: 520px; }
+.empty-paste { display: flex; gap: 8px; align-items: center; width: 100%; max-width: 520px; margin-top: 4px; }
+.empty-paste-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px;
+  background: var(--card); border: 1px solid var(--field-stroke, var(--line)); border-radius: 8px; color: var(--muted); }
+.empty-paste-field:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+.empty-paste-field svg { flex: none; width: 18px; height: 18px; opacity: .8; }
+.empty-paste-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; padding: 0; }
+.empty-paste-field input::placeholder { color: var(--placeholder, var(--muted)); }
+.empty-paste .btn-save { min-height: 44px; padding: 0 20px; flex: none; }
+.empty-owner p.empty-own { margin: 4px 0 0; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+/* "Save while you shop": a white card under the empty list; the row depends on the device */
+.save-shopping { margin: 0 0 24px; padding: 20px 24px; background: var(--card); border-radius: 20px; }
+.save-shopping-label { margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.save-shopping-row { display: flex; gap: 14px; align-items: flex-start; max-width: var(--text-max, 680px); }
+.save-shopping-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--ink); }
+.save-shopping-text { min-width: 0; }
+.save-shopping-text h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.save-shopping-text p { margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.save-shopping-extra { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .empty-owner { text-align: left; justify-items: stretch; padding: 24px 20px; }
+  .empty-owner p.empty-own { justify-content: flex-start; }
+  .save-shopping { padding: 20px; }
+}
 
 /* iPhone Safari zooms the whole page in when a text box with text under 16px gets focus, and the zoom sticks
    after the form closes, even through a refresh (Sean, Nov 29: right side cut off). Touch screens: 16px in
